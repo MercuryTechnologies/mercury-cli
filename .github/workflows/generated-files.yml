@@ -1,0 +1,36 @@
+name: Generated files
+
+# Fails a pull request that edits a Stainless-generated file. stlc replays each
+# such edit onto every regeneration, and the replay stops the CLI build with a
+# merge conflict when the generator changes nearby lines. Put custom code in a
+# hand-written file such as pkg/cmd/overrides.go.
+#
+# Staging only. Production's release-please pull requests bump the generated
+# pkg/cmd/version.go on purpose. stlc pushes its builds straight to main, so
+# they never reach this check.
+on:
+  pull_request:
+    # edited fires when the base branch changes, which changes the diff.
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  generated-files:
+    name: generated files
+    runs-on: ubuntu-latest
+    if: >-
+      github.repository == 'MercuryTechnologies/mercury-cli-staging'
+      && github.event.pull_request.user.login != 'stlc-bot'
+      && !contains(github.event.pull_request.labels.*.name, 'edits-generated-code')
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check for edits to generated files
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: ./scripts/check-generated-edits "origin/$BASE_REF" HEAD

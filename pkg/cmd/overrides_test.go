@@ -101,6 +101,44 @@ func TestRootOverrides(t *testing.T) {
 	assert.Error(t, envFlag.Validator("bogus"))
 }
 
+func TestGroupUsageKeysMatchCommands(t *testing.T) {
+	t.Parallel()
+
+	for path, usage := range groupUsage {
+		group := findCommand(Command, path)
+		if assert.NotNil(t, group, "groupUsage[%q] matches no command; was the group renamed?", path) {
+			assert.Equal(t, usage, group.Usage, path)
+		}
+	}
+}
+
+func TestCommandGroupsHaveUsage(t *testing.T) {
+	t.Parallel()
+
+	var walk func(cmd *cli.Command, prefix string)
+	walk = func(cmd *cli.Command, prefix string) {
+		for _, sub := range cmd.Commands {
+			path := strings.TrimSpace(prefix + " " + sub.Name)
+			if len(sub.Commands) > 0 {
+				assert.NotEmpty(t, sub.Usage, "%q has no help text; add it to groupUsage", path)
+			}
+			walk(sub, path)
+		}
+	}
+	walk(Command, "")
+}
+
+// findCommand follows a space-separated path down from root, or returns nil.
+func findCommand(root *cli.Command, path string) *cli.Command {
+	cmd := root
+	for _, segment := range strings.Fields(path) {
+		if cmd = cmd.Command(segment); cmd == nil {
+			return nil
+		}
+	}
+	return cmd
+}
+
 // commandPaths lists every command under cmd depth-first, in order, as
 // space-separated paths.
 func commandPaths(cmd *cli.Command, prefix string) []string {
