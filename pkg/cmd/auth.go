@@ -83,8 +83,10 @@ func handleLogout(ctx context.Context, cmd *cli.Command) error {
 			token, hint = tokens.AccessToken, "access_token"
 		}
 		if token != "" {
-			if err := auth.Revoke(ctx, config, token, hint); err != nil && cmd.Bool("debug") {
-				fmt.Fprintln(os.Stderr, authDim.Render("  Warning: token revocation failed: "+err.Error()))
+			if err := auth.Revoke(ctx, config, token, hint); err != nil {
+				fmt.Fprintf(os.Stderr, "Warning: could not revoke the session on Mercury (%v). The server session may still be usable until the refresh token expires.\n", err)
+			} else {
+				fmt.Fprintln(os.Stderr, "Revocation requested.")
 			}
 		}
 	}

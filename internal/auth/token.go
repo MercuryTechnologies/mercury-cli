@@ -3,6 +3,8 @@ package auth
 import (
 	"context"
 	"fmt"
+	"io"
+	"os"
 	"time"
 
 	"github.com/urfave/cli/v3"
@@ -12,6 +14,8 @@ import (
 // imposes a tighter per-request cap; this value just prevents wedged retries
 // from holding up the calling command.
 const getTokenRefreshTimeout = 15 * time.Second
+
+var stderr io.Writer = os.Stderr
 
 // GetToken returns a valid OAuth access token for the given environment.
 // Returns ("", nil) if no credentials are stored (no-op — the API will return 401).
@@ -49,7 +53,7 @@ func GetToken(environment string) (string, error) {
 
 	if _, err := SaveToken(environment, newTokens); err != nil {
 		// Non-fatal — we still have the new token in memory.
-		fmt.Printf("Warning: could not save refreshed credentials: %v\n", err)
+		fmt.Fprintf(stderr, "Warning: could not save refreshed credentials: %v\n", err)
 	}
 
 	return newTokens.AccessToken, nil

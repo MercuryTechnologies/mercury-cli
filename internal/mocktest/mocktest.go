@@ -81,7 +81,7 @@ func TestRunMockTestWithPipeAndFlags(t *testing.T, pipeData []byte, args ...stri
 	dirPath := filepath.Dir(filename)
 	project := filepath.Join(dirPath, "..", "..", "cmd", "mercury")
 
-	args = append([]string{"run", project, "--base-url", mockServerURL.String()}, args...)
+	args = append([]string{"run", project, "--base-url", mockServerURL.String(), "--api-key", "test-api-key"}, args...)
 
 	t.Logf("Testing command: go run ./cmd/mercury %s", strings.Join(args[2:], " "))
 
