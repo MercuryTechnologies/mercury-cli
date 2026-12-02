@@ -32,7 +32,7 @@ var invoicesAttachmentsList = cli.Command{
 
 var invoicesAttachmentsGet = cli.Command{
 	Name:    "get",
-	Usage:   "Retrieve attachment details including download URL",
+	Usage:   "Retrieve an invoice (accounts receivable) attachment by ID, including a download\nURL. Only works for attachments uploaded to invoices; it does not return\ntransaction, recipient, or bill attachments.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{

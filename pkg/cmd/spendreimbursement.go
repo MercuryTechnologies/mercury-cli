@@ -157,7 +157,7 @@ var spendReimbursementsList = cli.Command{
 
 var spendReimbursementsApprove = cli.Command{
 	Name:    "approve",
-	Usage:   "Approve a submitted reimbursement. The token's user needs the \"Reimbursement\napproval and submission\" or \"Policy management and approval\" permission, and\naccess to the organization's reimbursement account. The token needs the\n`reimbursements:manage` scope or Read and Write access. Self-approval works only\nwhen the organization allows it or has only one admin.",
+	Usage:   "Approve a submitted reimbursement. Denied, canceled, and paid-outside-Mercury\nreimbursements can’t be approved. The token’s user needs the “Reimbursement\napproval and submission” or “Policy management and approval” permission, and\naccess to the organization’s reimbursement account. The token needs the\n`reimbursements:manage` scope or Read and Write access. Self-approval works only\nwhen the organization allows it or has only one admin.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{
@@ -165,6 +165,11 @@ var spendReimbursementsApprove = cli.Command{
 			Usage:     "ID for the expense",
 			Required:  true,
 			PathParam: "reimbursementId",
+		},
+		&requestflag.Flag[*bool]{
+			Name:     "require-approval",
+			Usage:    " Return an approval request that a person confirms in Mercury, instead of approving.",
+			BodyPath: "requireApproval",
 		},
 		&requestflag.Flag[string]{
 			Name:       "idempotency-key",
@@ -177,7 +182,7 @@ var spendReimbursementsApprove = cli.Command{
 
 var spendReimbursementsCancel = cli.Command{
 	Name:    "cancel",
-	Usage:   "Cancel a reimbursement that is still in review.",
+	Usage:   "Cancel a reimbursement. The submitter can cancel it while it’s in review, or\nafter approval until its payout starts. Denied reimbursements, reimbursements\nmarked paid outside Mercury, and reimbursements whose payout failed and can’t be\nretried can’t be canceled.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{
@@ -238,7 +243,7 @@ var spendReimbursementsGet = cli.Command{
 
 var spendReimbursementsMarkPaid = cli.Command{
 	Name:    "mark-paid",
-	Usage:   "Record that the submitter was paid outside Mercury, for example by check or\npayroll. Mercury won’t pay the reimbursement, and its payment status reads as\npaidOutsideMercury. Denied or canceled reimbursements, and ones with a Mercury\npayment in progress or completed, can’t be marked. The optional note is recorded\nas a reviewer comment. Approving or denying the reimbursement afterwards undoes\nthe mark.",
+	Usage:   "Record that the submitter was paid outside Mercury, for example by check or\npayroll. Mercury won’t pay the reimbursement, and its payment status reads as\npaidOutsideMercury. Denied or canceled reimbursements, and ones with a Mercury\npayment in progress or completed, can’t be marked. The optional note is recorded\nas a reviewer comment. Use the unmark-paid endpoint to undo the mark and return\nthe reimbursement to pending review.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{
@@ -421,7 +426,7 @@ func handleSpendReimbursementsApprove(ctx context.Context, cmd *cli.Command) err
 		cmd,
 		apiquery.NestedQueryFormatBrackets,
 		apiquery.ArrayQueryFormatComma,
-		EmptyBody,
+		ApplicationJSON,
 		false,
 	)
 	if err != nil {
@@ -430,12 +435,29 @@ func handleSpendReimbursementsApprove(ctx context.Context, cmd *cli.Command) err
 
 	params := mercury.SpendReimbursementApproveParams{}
 
-	return client.Spend.Reimbursements.Approve(
+	var res []byte
+	options = append(options, option.WithResponseBodyInto(&res))
+	_, err = client.Spend.Reimbursements.Approve(
 		ctx,
 		cmd.Value("reimbursement-id").(string),
 		params,
 		options...,
 	)
+	if err != nil {
+		return err
+	}
+
+	obj := gjson.ParseBytes(res)
+	format := cmd.Root().String("format")
+	explicitFormat := cmd.Root().IsSet("format")
+	transform := cmd.Root().String("transform")
+	return ShowJSON(obj, ShowJSONOpts{
+		ExplicitFormat: explicitFormat,
+		Format:         format,
+		RawOutput:      cmd.Root().Bool("raw-output"),
+		Title:          "spend:reimbursements approve",
+		Transform:      transform,
+	})
 }
 
 func handleSpendReimbursementsCancel(ctx context.Context, cmd *cli.Command) error {

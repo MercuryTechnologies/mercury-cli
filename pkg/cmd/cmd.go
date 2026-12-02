@@ -367,14 +367,6 @@ func init() {
 				},
 			},
 			{
-				Name:     "onboarding",
-				Category: "API RESOURCE",
-				Suggest:  true,
-				Commands: []*cli.Command{
-					&onboardingApply,
-				},
-			},
-			{
 				Name:     "auto-transfer-rules",
 				Category: "API RESOURCE",
 				Suggest:  true,
