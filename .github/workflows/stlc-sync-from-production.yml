@@ -1,8 +1,9 @@
 name: Sync from production
 
-# Bring production's commits back onto staging `main` by fast-forwarding.
-# This keeps staging and production identical and linear so the next `stlc build`
-# reseals against the released state.
+# Bring production's commits back onto staging `main` by fast-forwarding when
+# linear, or creating a clean 2-parent merge commit when trunks have forked.
+# Keeping production/main an ancestor of staging/main lets `stlc build` and
+# `stlc-promote.yml` proceed without manual intervention.
 #
 # Triggered by the production-side release dispatch and by a periodic poll.
 on:
@@ -68,36 +69,42 @@ jobs:
             "https://x-access-token:${GH_TOKEN}@github.com/${PRODUCTION_REPO}.git"
           git fetch production main
 
-      - name: Check whether production has content staging lacks
+      - name: Check whether production has commits staging lacks
         id: diff
         run: |
-          # Inverse of the promote guard: would merging production into
-          # staging change staging's tree? If not, staging already has
-          # production's content.
-          MERGED=$(git merge-tree --write-tree origin/main production/main) || MERGED=conflict
-          STAGING_TREE=$(git rev-parse 'origin/main^{tree}')
-          if [ "$MERGED" = "$STAGING_TREE" ]; then
-            echo "Staging already has production's content. Nothing to pull back."
+          # Match stlc-promote.yml and trunk-sync-lock.yml: staging is up to
+          # date once production/main is an ancestor of origin/main.
+          if git merge-base --is-ancestor production/main origin/main; then
+            echo "Staging already contains production/main. Nothing to pull back."
             echo "behind=false" >> "$GITHUB_OUTPUT"
           else
             echo "behind=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Sync production to staging (fast-forward)
+      - name: Sync production to staging
         if: steps.diff.outputs.behind == 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          # Refuse unless staging/main is an ancestor of production/main. If it
-          # isn't, the trunks have forked (staging advanced out of band while a
-          # production change was unsynced) and a fast-forward is unsafe.
-          #
-          # The trunk-sync lock (trunk-sync-lock.yml) is what normally
-          # prevents this by freezing staging merges until the back-sync lands.
-          if ! git merge-base --is-ancestor origin/main production/main; then
-            echo "::error title=Back-sync blocked::staging main is not an ancestor of production/main."
+          # Fast-forward when staging/main is an ancestor of production/main.
+          # When the trunks have forked, create a 2-parent merge commit so
+          # production/main becomes an ancestor of staging/main without
+          # rewriting sealed commits, and fail closed on conflicts.
+          if git merge-base --is-ancestor origin/main production/main; then
+            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+              production/main:refs/heads/main
+            echo "Fast-forwarded staging/main to production/main."
+            exit 0
+          fi
+
+          git config user.name "mercury-openapi-sync-stainless-cli[bot]"
+          git config user.email "305109236+mercury-openapi-sync-stainless-cli[bot]@users.noreply.github.com"
+          git checkout -B main origin/main
+          if ! git merge --no-edit --no-ff -m "Merge ${PRODUCTION_REPO} main into staging" production/main; then
+            git merge --abort || true
+            echo "::error title=Back-sync blocked::merging production/main into staging main hit conflicts."
             exit 1
           fi
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
-            production/main:refs/heads/main
-          echo "Fast-forwarded staging/main to production/main."
+            HEAD:refs/heads/main
+          echo "Merged production/main into staging/main."
