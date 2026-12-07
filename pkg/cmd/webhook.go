@@ -162,7 +162,7 @@ var webhooksVerify = cli.Command{
 		},
 		&requestflag.Flag[*string]{
 			Name:     "event-type",
-			Usage:    `Allowed values: "transaction.created", "transaction.updated", "checkingAccount.balance.updated", "savingsAccount.balance.updated", "treasuryAccount.balance.updated", "investmentAccount.balance.updated", "creditAccount.balance.updated".`,
+			Usage:    `Allowed values: "transaction.created", "transaction.updated", "checkingAccount.balance.updated", "savingsAccount.balance.updated", "treasuryAccount.balance.updated", "investmentAccount.balance.updated", "creditAccount.balance.updated", "approvalRequest.created", "approvalRequest.updated".`,
 			BodyPath: "eventType",
 		},
 	},

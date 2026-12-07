@@ -42,7 +42,7 @@ var eventsList = cli.Command{
 		},
 		&requestflag.Flag[string]{
 			Name:      "resource-type",
-			Usage:     `Allowed values: "transaction", "checkingAccount", "savingsAccount", "treasuryAccount", "investmentAccount", "creditAccount".`,
+			Usage:     `Allowed values: "transaction", "checkingAccount", "savingsAccount", "treasuryAccount", "investmentAccount", "creditAccount", "approvalRequest".`,
 			QueryPath: "resourceType",
 		},
 		&requestflag.Flag[string]{
