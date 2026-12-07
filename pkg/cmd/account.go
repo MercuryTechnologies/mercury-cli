@@ -16,7 +16,7 @@ import (
 
 var accountsList = cli.Command{
 	Name:    "list",
-	Usage:   "Retrieve a paginated list of accounts. Supports cursor-based pagination with\nlimit, order, start_after, and end_before query parameters.",
+	Usage:   "Retrieve a paginated list of the organization's Mercury bank accounts: its\nchecking and savings deposit accounts. Use this endpoint to get the\norganization's bank and cash balances. Each account includes its current balance\n(currentBalance), available balance (availableBalance), kind (checking or\nsavings), status, account number, and routing number. This endpoint does not\nneed Books. For treasury account balances, use getTreasury. For credit card\naccount balances, use listCredit. Supports cursor-based pagination with limit,\norder, start_after, and end_before query parameters.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{

@@ -16,7 +16,7 @@ import (
 
 var creditList = cli.Command{
 	Name:            "list",
-	Usage:           "Retrieve a list of all credit accounts for the organization.",
+	Usage:           "Retrieve a list of all credit accounts for the organization: its Mercury IO\ncredit card accounts. Each credit account includes its current balance\n(currentBalance), available balance (availableBalance), and status. This\nendpoint does not need Books. For checking and savings account balances, use\ngetAccounts.",
 	Suggest:         true,
 	Flags:           []cli.Flag{},
 	Action:          handleCreditList,

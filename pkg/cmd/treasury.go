@@ -16,7 +16,7 @@ import (
 
 var treasuryList = cli.Command{
 	Name:    "list",
-	Usage:   "Retrieve a paginated list of all treasury accounts associated with the\nauthenticated organization. Use cursor parameters (start_after, end_before) for\npagination.",
+	Usage:   "Retrieve a paginated list of all treasury accounts associated with the\nauthenticated organization. Each treasury account includes its current balance\n(currentBalance), available balance (availableBalance), status, and monthly net\nreturns (netReturns) with dividend and fee details. This endpoint does not need\nBooks. For checking and savings account balances, use getAccounts. Use cursor\nparameters (start_after, end_before) for pagination.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{

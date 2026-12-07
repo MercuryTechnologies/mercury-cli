@@ -42,7 +42,7 @@ var transactionsUpdate = cli.Command{
 
 var transactionsList = cli.Command{
 	Name:    "list",
-	Usage:   "Retrieve a paginated list of all transactions across all accounts. Supports\nadvanced filtering by date ranges, status, categories, and cursor-based\npagination.",
+	Usage:   "Retrieve a paginated list of all transactions across all accounts: the bank\ntransactions (such as ACH transfers, wires, and check deposits) and card\ntransactions on the organization's checking, savings, and credit card accounts.\nEach transaction includes its amount, status, created date (createdAt), posted\ndate (postedAt), and counterparty name (counterpartyName). This endpoint does\nnot need Books. For treasury account transactions, use getTreasuryTransactions.\nSupports advanced filtering by date ranges, status, categories, and cursor-based\npagination.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[[]string]{

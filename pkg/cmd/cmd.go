@@ -248,6 +248,7 @@ func init() {
 					&spendReimbursementsDeny,
 					&spendReimbursementsGet,
 					&spendReimbursementsMarkPaid,
+					&spendReimbursementsUnmarkPaid,
 				},
 			},
 			{
@@ -364,6 +365,14 @@ func init() {
 				Suggest:  true,
 				Commands: []*cli.Command{
 					&transactionsAttachmentsAttach,
+				},
+			},
+			{
+				Name:     "onboarding",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&onboardingApply,
 				},
 			},
 			{

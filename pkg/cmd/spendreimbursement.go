@@ -116,7 +116,7 @@ var spendReimbursementsUpdate = cli.Command{
 
 var spendReimbursementsList = cli.Command{
 	Name:    "list",
-	Usage:   "Retrieve a paginated list of reimbursements for the organization ordered by\ncreation time, ascending (oldest first) by default. Each reimbursement includes\nits attachments, with an id, a file name, and a presigned download URL. The URL\nexpires after 24 hours. Request the reimbursement again for a new URL. Supports\ncursor-based pagination with limit, order, start_at, start_after, and end_before\nquery parameters.",
+	Usage:   "Retrieve a paginated list of reimbursements for the organization ordered by\ncreation time, ascending (oldest first) by default. Members without permission\nto view all of the organization's expenses only see reimbursements they\nsubmitted. Each reimbursement includes its attachments, with an id, a file name,\nand a presigned download URL. The URL expires after 24 hours. Request the\nreimbursement again for a new URL. Supports cursor-based pagination with limit,\norder, start_at, start_after, and end_before query parameters.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{
@@ -227,7 +227,7 @@ var spendReimbursementsDeny = cli.Command{
 
 var spendReimbursementsGet = cli.Command{
 	Name:    "get",
-	Usage:   "Retrieve details of a specific reimbursement by its id, including its review and\npayment status. Attachments include an id, a file name, and a presigned download\nURL. The URL expires after 24 hours. Request the reimbursement again for a new\nURL.",
+	Usage:   "Retrieve details of a specific reimbursement by its id, including its review and\npayment status. Members without permission to view all of the organization's\nexpenses can only retrieve reimbursements they submitted. Attachments include an\nid, a file name, and a presigned download URL. The URL expires after 24 hours.\nRequest the reimbursement again for a new URL.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{
@@ -263,6 +263,26 @@ var spendReimbursementsMarkPaid = cli.Command{
 		},
 	},
 	Action:          handleSpendReimbursementsMarkPaid,
+	HideHelpCommand: true,
+}
+
+var spendReimbursementsUnmarkPaid = cli.Command{
+	Name:    "unmark-paid",
+	Usage:   "Undo a paid-outside-Mercury mark and return the reimbursement to pending review.\nThe token’s user needs the “Reimbursement approval and submission” or “Policy\nmanagement and approval” permission, and the token needs the\n`reimbursements:manage` scope or Read and Write access. Access to the\norganization’s reimbursement account isn’t required. Self-unmarking works only\nwhen the organization allows self-approval or has only one admin. Reimbursements\nthat aren’t marked paid outside Mercury can’t be unmarked.",
+	Suggest: true,
+	Flags: []cli.Flag{
+		&requestflag.Flag[string]{
+			Name:      "reimbursement-id",
+			Usage:     "ID for the expense",
+			Required:  true,
+			PathParam: "reimbursementId",
+		},
+		&requestflag.Flag[string]{
+			Name:       "idempotency-key",
+			HeaderPath: "Idempotency-Key",
+		},
+	},
+	Action:          handleSpendReimbursementsUnmarkPaid,
 	HideHelpCommand: true,
 }
 
@@ -591,6 +611,38 @@ func handleSpendReimbursementsMarkPaid(ctx context.Context, cmd *cli.Command) er
 	params := mercury.SpendReimbursementMarkPaidParams{}
 
 	return client.Spend.Reimbursements.MarkPaid(
+		ctx,
+		cmd.Value("reimbursement-id").(string),
+		params,
+		options...,
+	)
+}
+
+func handleSpendReimbursementsUnmarkPaid(ctx context.Context, cmd *cli.Command) error {
+	client := mercury.NewClient(getDefaultRequestOptions(cmd)...)
+	unusedArgs := cmd.Args().Slice()
+	if !cmd.IsSet("reimbursement-id") && len(unusedArgs) > 0 {
+		cmd.Set("reimbursement-id", unusedArgs[0])
+		unusedArgs = unusedArgs[1:]
+	}
+	if len(unusedArgs) > 0 {
+		return fmt.Errorf("Unexpected extra arguments: %v", unusedArgs)
+	}
+
+	options, err := flagOptions(
+		cmd,
+		apiquery.NestedQueryFormatBrackets,
+		apiquery.ArrayQueryFormatComma,
+		EmptyBody,
+		false,
+	)
+	if err != nil {
+		return err
+	}
+
+	params := mercury.SpendReimbursementUnmarkPaidParams{}
+
+	return client.Spend.Reimbursements.UnmarkPaid(
 		ctx,
 		cmd.Value("reimbursement-id").(string),
 		params,
