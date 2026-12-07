@@ -26,7 +26,7 @@
           src = self;
           # When go.sum changes: set to pkgs.lib.fakeHash, run `nix build`,
           # copy the sha256 from the error, paste it here.
-          vendorHash = "sha256-AQnFi+PWy9xu6Gdz6A2NJ0tMa/PPLalTh0NVKjyfjZ8=";
+          vendorHash = "sha256-EF4/NZFcepzd0MnQ3AYoLaSe4pQHwoJISswwnpO8S1Y=";
           subPackages = [ "cmd/mercury" ];
           env.CGO_ENABLED = "0";
           ldflags = [
