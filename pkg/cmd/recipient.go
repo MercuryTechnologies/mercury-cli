@@ -16,7 +16,7 @@ import (
 
 var recipientsCreate = requestflag.WithInnerFlags(cli.Command{
 	Name:    "create",
-	Usage:   "Create a new recipient for making payments",
+	Usage:   "Create a new recipient for making payments. Returns 200 with the recipient, or\n202 with a pending approval request when the call needs approval.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[[]string]{
@@ -58,6 +58,11 @@ var recipientsCreate = requestflag.WithInnerFlags(cli.Command{
 			Name:     "real-time-payment-routing-info",
 			Usage:    " Routing information for real-time payments.",
 			BodyPath: "realTimePaymentRoutingInfo",
+		},
+		&requestflag.Flag[bool]{
+			Name:     "require-approval",
+			Usage:    "Set to true to submit the recipient for approval instead of creating it. A call is also submitted for approval when the credential only has the recipients:request scope or your organization requires approval for this connection. Mercury creates the recipient once the request is approved.",
+			BodyPath: "requireApproval",
 		},
 	},
 	Action:          handleRecipientsCreate,

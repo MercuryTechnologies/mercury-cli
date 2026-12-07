@@ -25,6 +25,7 @@ func TestRecipientsCreate(t *testing.T) {
 			"--electronic-routing-info", "{accountNumber: accountNumber, address: {address1: address1, city: city, country: country, postalCode: postalCode, region: region, address2: address2}, electronicAccountType: businessChecking, routingNumber: routingNumber}",
 			"--nickname", "nickname",
 			"--real-time-payment-routing-info", "{accountNumber: accountNumber, address: {address1: address1, city: city, country: country, postalCode: postalCode, region: region, address2: address2}, routingNumber: routingNumber}",
+			"--require-approval=true",
 		)
 	})
 
@@ -57,6 +58,7 @@ func TestRecipientsCreate(t *testing.T) {
 			"--real-time-payment-routing-info.account-number", "accountNumber",
 			"--real-time-payment-routing-info.address", "{address1: address1, city: city, country: country, postalCode: postalCode, region: region, address2: address2}",
 			"--real-time-payment-routing-info.routing-number", "routingNumber",
+			"--require-approval=true",
 		)
 	})
 
@@ -112,7 +114,8 @@ func TestRecipientsCreate(t *testing.T) {
 			"    postalCode: postalCode\n" +
 			"    region: region\n" +
 			"    address2: address2\n" +
-			"  routingNumber: routingNumber\n")
+			"  routingNumber: routingNumber\n" +
+			"requireApproval: true\n")
 		mocktest.TestRunMockTestWithPipeAndFlags(
 			t, pipeData,
 			"--api-key", "string",
