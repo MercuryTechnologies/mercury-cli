@@ -71,6 +71,51 @@ func TestApplyTemplateKeysAreValidBodyParams(t *testing.T) {
 		assert.Truef(t, validBodyPaths[key],
 			"template key %q is not a valid apply body parameter (valid: %v)", key, keys(validBodyPaths))
 	}
+
+	validInnerFields := map[string]bool{}
+	for _, f := range onboardingApply.Flags {
+		inner, ok := f.(requestflag.HasOuterFlag)
+		if !ok {
+			continue
+		}
+		outer, ok := inner.GetOuterFlag().(requestflag.InRequest)
+		if !ok || outer.GetBodyPath() != "onboardingData" {
+			continue
+		}
+		if field := inner.GetInnerField(); field != "" {
+			validInnerFields[field] = true
+		}
+	}
+	require.NotEmpty(t, validInnerFields,
+		"expected onboardingApply to expose onboardingData inner flags")
+
+	onboardingData, ok := m["onboardingData"].(map[string]any)
+	require.True(t, ok, "template must include an onboardingData object")
+	for key := range onboardingData {
+		assert.Truef(t, validInnerFields[key],
+			"onboardingData key %q is not a valid inner field (valid: %v)", key, keys(validInnerFields))
+	}
+}
+
+func TestOnboardingApplyClientDefaultsToCLI(t *testing.T) {
+	t.Parallel()
+
+	var clientFlag *requestflag.Flag[string]
+	for _, f := range onboardingApply.Flags {
+		if rf, ok := f.(*requestflag.Flag[string]); ok && rf.Name == "client" {
+			clientFlag = rf
+			break
+		}
+	}
+	require.NotNil(t, clientFlag, "expected onboardingApply to expose a string --client flag")
+	assert.True(t, clientFlag.Hidden, "--client must be hidden")
+	assert.True(t, clientFlag.Const, "--client must be a constant flag")
+	assert.Equal(t, "cli", clientFlag.Default)
+
+	contents := requestflag.ExtractRequestContents(&onboardingApply)
+	body, ok := contents.Body.(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, "cli", body["client"])
 }
 
 // TestApplyTemplateFlagPrintsAndMakesNoCall verifies that running the apply

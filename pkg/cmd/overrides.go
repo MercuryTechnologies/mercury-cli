@@ -32,8 +32,6 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-func ptr[T any](v T) *T { return &v }
-
 // resourcesCategory is the `mercury --help` heading for resource groups.
 const resourcesCategory = "Resources"
 
@@ -357,24 +355,12 @@ func init() {
 	usersGet.Usage = "Get a team member by ID"
 
 	// onboarding
+	// The server defaults omitted client to "mcp", so default it to "cli".
 	for _, f := range onboardingApply.Flags {
-		switch rf := f.(type) {
-		case *requestflag.Flag[string]:
-			if rf.Name == "partner" {
-				rf.Hidden = true
-				rf.Required = false
-				rf.Const = true
-				rf.Default = "Mercury Integrations"
-			}
-		case *requestflag.Flag[*string]:
-			switch rf.Name {
-			case "application-type":
-				rf.Hidden = true
-				rf.Const = true
-				rf.Default = ptr("DefaultApplication")
-			case "webhook-url":
-				rf.Hidden = true
-			}
+		if rf, ok := f.(*requestflag.Flag[string]); ok && rf.Name == "client" {
+			rf.Hidden = true
+			rf.Const = true
+			rf.Default = "cli"
 		}
 	}
 
@@ -383,13 +369,8 @@ func init() {
 		&cli.BoolFlag{Name: "template", Usage: "Print a blank annotated apply.yaml template and exit"})
 
 	// onboarding apply flags
-	setFlagUsage(&onboardingApply, "beneficial-owner", "Beneficial owner details (name, address, ID, ownership %)")
-	setFlagUsage(&onboardingApply, "about", "Company info (name, industry, description, website)")
-	setFlagUsage(&onboardingApply, "business-contact-details", "Business contact address and phone number")
-	setFlagUsage(&onboardingApply, "business-legal-address", "Registered legal address of the business")
-	setFlagUsage(&onboardingApply, "business-physical-address", "Physical/mailing address of the business")
-	setFlagUsage(&onboardingApply, "formation-details", "EIN, company structure, and formation documents")
-	setFlagUsage(&onboardingApply, "invite-email", "Email address to send the application invite to")
+	setFlagUsage(&onboardingApply, "application-kind", "Application type: businessBanking or formation")
+	setFlagUsage(&onboardingApply, "onboarding-data", "Onboarding payload (company info, owners, addresses, formation details)")
 
 	// Override onboarding apply to display the signup link prominently.
 	onboardingApply.Action = onboardingApplyOverride
