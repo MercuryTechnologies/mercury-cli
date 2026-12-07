@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.14.0](https://github.com/MercuryTechnologies/mercury-cli/compare/v0.13.2...v0.14.0) (2026-12-07)
+
+
+### Features
+
+* **cli:** update apply for agent onboarding endpoint and ship unmark-paid ([#12](https://github.com/MercuryTechnologies/mercury-cli/issues/12)) ([db21acb](https://github.com/MercuryTechnologies/mercury-cli/commit/db21acb9b4bb16d68761d030b03ce1444d46db6b))
+
+
+### Chores
+
+* request team-api reviews with CODEOWNERS ([5a2e374](https://github.com/MercuryTechnologies/mercury-cli/commit/5a2e374b7f68d3095c6c55ba1b3ec741d5bad4be))
+* **stlc:** seal cli custom-code tracking to unblock CLI generation ([8189593](https://github.com/MercuryTechnologies/mercury-cli/commit/8189593bd1d887b73eb3dca7c0347f9bebcc882a))
+
 ## [0.13.2](https://github.com/MercuryTechnologies/mercury-cli/compare/v0.13.1...v0.13.2) (2026-11-17)
 
 
