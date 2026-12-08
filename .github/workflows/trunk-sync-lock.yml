@@ -36,16 +36,23 @@ permissions:
   statuses: write
   pull-requests: read
 
+concurrency:
+  group: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && format('trunk-sync-lock-fork-{0}', github.run_id) || 'trunk-sync-lock' }}
+  cancel-in-progress: false
+
 jobs:
   lock:
     runs-on: ubuntu-latest
-    if: github.repository == 'MercuryTechnologies/mercury-cli-staging'
+    if: >-
+      github.repository == 'MercuryTechnologies/mercury-cli-staging'
+      && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     env:
       PRODUCTION_REPO: MercuryTechnologies/mercury-cli
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: main
           fetch-depth: 0
           persist-credentials: false
 
@@ -59,7 +66,7 @@ jobs:
           owner: MercuryTechnologies
           repositories: mercury-cli
 
-      - name: Evaluate sync state and post status to open main PRs
+      - name: Evaluate sync state and post status
         env:
           PRODUCTION_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
@@ -67,16 +74,36 @@ jobs:
           git remote add production \
             "https://x-access-token:${PRODUCTION_TOKEN}@github.com/${PRODUCTION_REPO}.git"
           git fetch --no-tags production main
-          if git merge-base --is-ancestor production/main HEAD; then
+          if git merge-base --is-ancestor production/main origin/main; then
             state=success; desc="staging main is in sync with production"
           else
             state=failure; desc="production is ahead — wait for the back-sync before merging"
           fi
           echo "trunk-synced => $state ($desc)"
-          shas=$(gh pr list --repo "$GITHUB_REPOSITORY" --base main --state open --json headRefOid --jq '.[].headRefOid')
+          shas=$(gh pr list --repo "$GITHUB_REPOSITORY" --base main --state open --limit 100 --json headRefOid --jq '[.[].headRefOid] | unique | .[]')
           if [ -z "$shas" ]; then echo "no open PRs targeting main"; exit 0; fi
+          expected=$(printf '%s\t%s' "$state" "$desc")
+          failed=0
           for sha in $shas; do
-            gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$sha" \
-              -f state="$state" -f context="trunk-synced" -f description="$desc" >/dev/null
-            echo "posted trunk-synced=$state to $sha"
+            if ! status_json=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/status?per_page=100"); then
+              echo "::error::failed to read current status for $sha"
+              failed=1
+              continue
+            fi
+            current=$(printf '%s' "$status_json" | jq -r '
+              [.statuses[] | select(.context == "trunk-synced")][0]
+              | if . == null then "" else "\(.state)\t\(.description)" end
+            ')
+            if [ "$current" = "$expected" ]; then
+              echo "unchanged trunk-synced=$state on $sha (skipping POST)"
+              continue
+            fi
+            if gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$sha" \
+              -f state="$state" -f context="trunk-synced" -f description="$desc" >/dev/null; then
+              echo "posted trunk-synced=$state to $sha"
+            else
+              echo "::error::failed to post trunk-synced=$state to $sha"
+              failed=1
+            fi
           done
+          exit "$failed"
