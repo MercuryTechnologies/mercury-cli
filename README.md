@@ -174,6 +174,10 @@ Your Mercury API token should include the `secret-token:` prefix. Use it in the
 Authorization: Bearer secret-token:mercury_<TOKEN>
 ```
 
+`mercury login --read-only` requests a session that can read data and download
+statements but cannot move money or change anything. Use it for reporting and
+records jobs.
+
 If `--api-key` or `MERCURY_API_KEY` is set, the API token takes precedence over
 any OAuth session from `mercury login`. Run `mercury status` to see
 which credential is active.

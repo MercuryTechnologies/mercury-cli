@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -312,7 +313,7 @@ func TestLogin_TokenExchangeVerifierMatchesAuthorizeChallenge(t *testing.T) {
 		ClientID: "test-client",
 		AuthURL:  "https://auth.example/oauth2/auth",
 		TokenURL: tokenServer.URL,
-	})
+	}, ReadWriteScopes)
 	require.NoError(t, err)
 	require.NotNil(t, authURL)
 	form := <-formCh
@@ -338,4 +339,18 @@ func TestGeneratePKCE_VerifierMeetsRFC7636(t *testing.T) {
 	assert.Regexp(t, verifierPattern, verifier2)
 	assert.NotEqual(t, verifier1, verifier2)
 	assert.NotEqual(t, challenge1, challenge2)
+}
+
+func TestBuildAuthURL_RequestsGivenScopes(t *testing.T) {
+	t.Parallel()
+
+	config := &OAuthConfig{ClientID: "test-client", AuthURL: "https://auth.example/oauth2/auth"}
+	for _, scopes := range []string{ReadWriteScopes, ReadOnlyScopes} {
+		rawURL, err := buildAuthURL(config, scopes, "http://127.0.0.1:1234/callback", "state", "challenge")
+		require.NoError(t, err)
+		u, err := url.Parse(rawURL)
+		require.NoError(t, err)
+		assert.Equal(t, scopes, u.Query().Get("scope"))
+	}
+	assert.NotContains(t, strings.Fields(ReadOnlyScopes), "write")
 }

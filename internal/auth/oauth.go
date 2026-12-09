@@ -31,8 +31,11 @@ const (
 	SandboxTokenURL     = "https://oauth2-sandbox.mercury.com/oauth2/token"
 	SandboxRevokeURL    = "https://oauth2-sandbox.mercury.com/oauth2/revoke"
 
-	// OAuthScopes requested during login.
-	OAuthScopes = "offline_access openid read write"
+	// ReadWriteScopes are requested by a default login. A token with them can move money.
+	ReadWriteScopes = "offline_access openid read write"
+	// ReadOnlyScopes are requested by `mercury login --read-only`. A token with them can read
+	// data and download statements, and Mercury rejects its writes.
+	ReadOnlyScopes = "offline_access openid read"
 )
 
 // OAuthConfig holds the OAuth configuration for a specific environment.
@@ -63,10 +66,10 @@ func DefaultOAuthConfig(environment string) *OAuthConfig {
 	}
 }
 
-// Login performs the OAuth Authorization Code + PKCE flow.
-// It starts a localhost server, opens the browser for authorization,
-// waits for the callback, and exchanges the code for tokens.
-func Login(ctx context.Context, config *OAuthConfig) (*TokenSet, error) {
+// Login performs the OAuth Authorization Code + PKCE flow, requesting scopes
+// (ReadWriteScopes or ReadOnlyScopes). It starts a localhost server, opens the
+// browser for authorization, waits for the callback, and exchanges the code for tokens.
+func Login(ctx context.Context, config *OAuthConfig, scopes string) (*TokenSet, error) {
 	// Generate PKCE code verifier and challenge.
 	verifier, challenge, err := generatePKCE()
 	if err != nil {
@@ -126,7 +129,7 @@ func Login(ctx context.Context, config *OAuthConfig) (*TokenSet, error) {
 	defer server.Close()
 
 	// Build authorization URL.
-	authURL, err := buildAuthURL(config, redirectURI, state, challenge)
+	authURL, err := buildAuthURL(config, scopes, redirectURI, state, challenge)
 	if err != nil {
 		return nil, fmt.Errorf("building auth URL: %w", err)
 	}
@@ -241,7 +244,7 @@ func generateState() (string, error) {
 }
 
 // buildAuthURL constructs the full authorization URL.
-func buildAuthURL(config *OAuthConfig, redirectURI, state, challenge string) (string, error) {
+func buildAuthURL(config *OAuthConfig, scopes, redirectURI, state, challenge string) (string, error) {
 	u, err := url.Parse(config.AuthURL)
 	if err != nil {
 		return "", err
@@ -250,7 +253,7 @@ func buildAuthURL(config *OAuthConfig, redirectURI, state, challenge string) (st
 	q.Set("response_type", "code")
 	q.Set("client_id", config.ClientID)
 	q.Set("redirect_uri", redirectURI)
-	q.Set("scope", OAuthScopes)
+	q.Set("scope", scopes)
 	q.Set("state", state)
 	q.Set("code_challenge", challenge)
 	q.Set("code_challenge_method", "S256")

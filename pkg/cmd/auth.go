@@ -22,7 +22,13 @@ var authLogin = cli.Command{
 	Name:     "login",
 	Usage:    "Sign in to Mercury in your browser",
 	Category: "Auth",
-	Action:   handleLogin,
+	Flags: []cli.Flag{
+		&cli.BoolFlag{
+			Name:  "read-only",
+			Usage: "Request a read-only session: it can read data and download statements, but cannot move money or change anything",
+		},
+	},
+	Action: handleLogin,
 }
 
 var authLogout = cli.Command{
@@ -42,11 +48,15 @@ var authStatus = cli.Command{
 func handleLogin(ctx context.Context, cmd *cli.Command) error {
 	environment := auth.ResolveEnvironment(cmd)
 	config := auth.DefaultOAuthConfig(environment)
+	scopes, access := auth.ReadWriteScopes, "read and write"
+	if cmd.Bool("read-only") {
+		scopes, access = auth.ReadOnlyScopes, "read-only"
+	}
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, authDim.Render("  Opening browser to log in to Mercury")+authValue.Render(" ("+environment+")")+authDim.Render("..."))
 
-	tokens, err := auth.Login(ctx, config)
+	tokens, err := auth.Login(ctx, config, scopes)
 	if err != nil {
 		return fmt.Errorf("login failed: %w", err)
 	}
@@ -60,6 +70,7 @@ func handleLogin(ctx context.Context, cmd *cli.Command) error {
 	fmt.Fprintln(os.Stderr, authRule.Render("  ──── ")+authTitle.Render("Logged in")+authRule.Render(" ────"))
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "  "+authDim.Render("  Environment  ")+authValue.Render(environment))
+	fmt.Fprintln(os.Stderr, "  "+authDim.Render("  Access       ")+authValue.Render(access))
 	fmt.Fprintln(os.Stderr, "  "+authDim.Render("  Expires      ")+authValue.Render(tokens.Expiry.Local().Format("Jan 02, 2006 3:04 PM")))
 	if insecure {
 		path, _ := auth.CredentialsPath()
