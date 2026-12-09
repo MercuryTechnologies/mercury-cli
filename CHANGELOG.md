@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.15.0](https://github.com/MercuryTechnologies/mercury-cli/compare/v0.14.0...v0.15.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cli:** list commands run with an explicit --format json print one JSON array instead of one JSON document per item. Use --format jsonl for one object per line.
+
+### Features
+
+* **auth:** add mercury login --read-only ([#15](https://github.com/MercuryTechnologies/mercury-cli/issues/15)) ([62b93f8](https://github.com/MercuryTechnologies/mercury-cli/commit/62b93f8f7aec2d26660c43d7008e9b92fab10193))
+
+
+### Bug Fixes
+
+* **build:** build CLI with Go 1.27.3+ to distrust compromised eMudhra CAs SEC-3057 ([#14](https://github.com/MercuryTechnologies/mercury-cli/issues/14)) ([889e1d2](https://github.com/MercuryTechnologies/mercury-cli/commit/889e1d2e4d2d64925c933a97ddf21619aef842aa))
+* **cli:** leave stdin alone when a command without a body has all its arguments ([#16](https://github.com/MercuryTechnologies/mercury-cli/issues/16)) ([925de9e](https://github.com/MercuryTechnologies/mercury-cli/commit/925de9e06e044e2eb2e69dd507c96c6a8058c32b))
+* **cli:** print list results as one JSON array with --format json ([#17](https://github.com/MercuryTechnologies/mercury-cli/issues/17)) ([77fce86](https://github.com/MercuryTechnologies/mercury-cli/commit/77fce8675268a3d644cab3d3b3cd4ad7113d1478))
+
 ## [0.14.0](https://github.com/MercuryTechnologies/mercury-cli/compare/v0.13.2...v0.14.0) (2026-12-07)
 
 
