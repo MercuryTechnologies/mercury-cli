@@ -491,6 +491,10 @@ func ShowJSONIterator[T any](iter jsonview.Iterator[T], itemsToDisplay int64, op
 		opts.Format = "json"
 	}
 
+	if showsJSONArray(opts) {
+		return showJSONArray(iter, itemsToDisplay, opts)
+	}
+
 	terminalWidth, terminalHeight, err := term.GetSize(os.Stdout.Fd())
 	if err != nil {
 		terminalWidth = 100
