@@ -66,9 +66,13 @@ runs:
     - name: Setup go
       uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
       with:
-        go-version: ${{ inputs.go-version }}
-        go-version-file: ./go.mod
+        go-version: ${{ inputs.go-version || 'stable' }}
+        check-latest: true
         cache-dependency-path: ${{ inputs.cache-dependency-path }}
+
+    - name: Verify Go version
+      shell: bash
+      run: ./scripts/check-go-version
 
     # Build against the Go SDK branch matching this one. The module path stays
     # `mercury-go` (that is what mercury-go-staging's go.mod declares), so the rewrite

@@ -22,7 +22,11 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
       with:
-        go-version-file: "go.mod"
+        go-version: 'stable'
+        check-latest: true
+    - name: Verify Go version
+      shell: bash
+      run: ./scripts/check-go-version
     - name: Run GoReleaser
       uses: goreleaser/goreleaser-action@9ed2f89a662bf1735a48bc8557fd212fa902bebf # v6.1.0
       with:

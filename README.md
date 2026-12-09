@@ -71,7 +71,7 @@ Requires [Nix](https://nixos.org/download) (or [Lix](https://lix.systems/install
 
 ### Install with Go
 
-To test or install the CLI locally, you need [Go](https://go.dev/doc/install) version 1.22 or later installed.
+To test or install the CLI locally, you need [Go](https://go.dev/doc/install) version 1.27.3 or later installed.
 
 <!-- x-release-please-start-version -->
 

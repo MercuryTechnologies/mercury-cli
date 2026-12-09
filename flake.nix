@@ -14,13 +14,21 @@
   };
 
   outputs = { self, nixpkgs, flake-utils }:
-    let
-      mkMercury = pkgs:
-        let
-          version = self.shortRev or self.dirtyShortRev or "dev";
-          commit = self.rev or self.dirtyRev or "unknown";
-        in
-        pkgs.buildGoModule {
+    {
+      overlays.default = _final: prev: {
+        mercury-cli = self.packages.${prev.stdenv.hostPlatform.system}.mercury-cli;
+      };
+    } // flake-utils.lib.eachSystem [
+      "x86_64-linux"
+      "aarch64-linux"
+      "x86_64-darwin"
+      "aarch64-darwin"
+    ] (system:
+      let
+        pkgs = nixpkgs.legacyPackages.${system};
+        version = self.shortRev or self.dirtyShortRev or "dev";
+        commit = self.rev or self.dirtyRev or "unknown";
+        mercury = pkgs.buildGoModule {
           pname = "mercury";
           inherit version;
           src = self;
@@ -42,20 +50,6 @@
             mainProgram = "mercury";
           };
         };
-    in
-    {
-      overlays.default = final: _prev: {
-        mercury-cli = mkMercury final;
-      };
-    } // flake-utils.lib.eachSystem [
-      "x86_64-linux"
-      "aarch64-linux"
-      "x86_64-darwin"
-      "aarch64-darwin"
-    ] (system:
-      let
-        pkgs = nixpkgs.legacyPackages.${system};
-        mercury = mkMercury pkgs;
       in
       {
         packages = {
@@ -65,7 +59,7 @@
 
         devShells.default = pkgs.mkShell {
           packages = with pkgs; [
-            go_1_25
+            go
             gopls
             gotools
             goreleaser

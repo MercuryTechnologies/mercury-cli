@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+#
+# Verifies both the active Go toolchain and go.mod's go directive meet the
+# minimum version required for the eMudhra CA distrust fix (GO-2026-6809 /
+# CVE-2026-111943).
+
+set -euo pipefail
+
+min_major=1
+min_minor=27
+min_patch=3
+min_label="${min_major}.${min_minor}.${min_patch}"
+
+if [[ $# -gt 1 ]]; then
+  echo "usage: $0 [go.mod]" >&2
+  exit 2
+fi
+
+if [[ $# -eq 1 ]]; then
+  gomod_file="$1"
+else
+  cd "$(dirname "$0")/.."
+  gomod_file="go.mod"
+fi
+
+check_semver_at_least() {
+  local label="$1"
+  local raw="$2"
+  local pattern="$3"
+
+  if [[ ! "${raw}" =~ ${pattern} ]]; then
+    echo "::error::Expected ${label} >= ${min_label}, got '${raw}'" >&2
+    exit 1
+  fi
+
+  local major="${BASH_REMATCH[1]}"
+  local minor="${BASH_REMATCH[2]}"
+  local patch="${BASH_REMATCH[4]:-0}"
+
+  if (( 10#$major < min_major \
+    || (10#$major == min_major && 10#$minor < min_minor) \
+    || (10#$major == min_major && 10#$minor == min_minor && 10#$patch < min_patch) )); then
+    echo "::error::${label} >= ${min_label} is required (eMudhra CA distrust), got '${raw}'" >&2
+    exit 1
+  fi
+}
+
+goversion="$(go env GOVERSION)"
+echo "Go toolchain: ${goversion}"
+check_semver_at_least "Go toolchain" "${goversion}" '^go([0-9]+)\.([0-9]+)(\.([0-9]+))?$'
+
+mod_json="$(go mod edit -json "${gomod_file}")"
+gomod_go="$(printf '%s\n' "${mod_json}" | sed -n 's/^[[:space:]]*"Go":[[:space:]]*"\([^"]*\)".*/\1/p' | sed -n '1p')"
+echo "${gomod_file} go directive: ${gomod_go:-<missing>}"
+check_semver_at_least "${gomod_file} go directive" "${gomod_go}" '^([0-9]+)\.([0-9]+)(\.([0-9]+))?$'

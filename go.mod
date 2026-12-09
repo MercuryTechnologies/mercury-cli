@@ -1,6 +1,6 @@
 module github.com/MercuryTechnologies/mercury-cli
 
-go 1.25
+go 1.27.3
 
 require (
 	github.com/MercuryTechnologies/mercury-go v0.17.0
