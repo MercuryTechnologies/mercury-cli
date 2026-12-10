@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.1](https://github.com/MercuryTechnologies/mercury-cli/compare/v0.15.0...v0.15.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **stainless:** repeat array query params to fix 400s on multi-value list filters ([67f1368](https://github.com/MercuryTechnologies/mercury-cli/commit/67f1368d0a31b9e8d8bdb3cbcd291a33f4c6a966))
+
 ## [0.15.0](https://github.com/MercuryTechnologies/mercury-cli/compare/v0.14.0...v0.15.0) (2026-12-09)
 
 
