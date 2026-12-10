@@ -81,7 +81,7 @@ func TestRunMockTestWithPipeAndFlags(t *testing.T, pipeData []byte, args ...stri
 	dirPath := filepath.Dir(filename)
 	project := filepath.Join(dirPath, "..", "..", "cmd", "mercury")
 
-	args = append([]string{"run", project, "--base-url", mockServerURL.String()}, args...)
+	args = mockCommandArgs(project, args...)
 
 	t.Logf("Testing command: go run ./cmd/mercury %s", strings.Join(args[2:], " "))
 
@@ -91,6 +91,10 @@ func TestRunMockTestWithPipeAndFlags(t *testing.T, pipeData []byte, args ...stri
 	assert.NoError(t, err, "Test failed\nError: %v\nOutput: %s", err, output)
 
 	t.Logf("Test passed successfully\nOutput:\n%s", string(output))
+}
+
+func mockCommandArgs(project string, args ...string) []string {
+	return append([]string{"run", project, "--base-url", mockServerURL.String(), "--api-key", "test-api-key"}, args...)
 }
 
 func TestFile(t *testing.T, contents string) string {
