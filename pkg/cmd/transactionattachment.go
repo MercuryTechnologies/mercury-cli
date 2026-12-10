@@ -53,7 +53,7 @@ func handleTransactionsAttachmentsAttach(ctx context.Context, cmd *cli.Command) 
 	options, err := flagOptions(
 		cmd,
 		apiquery.NestedQueryFormatBrackets,
-		apiquery.ArrayQueryFormatComma,
+		apiquery.ArrayQueryFormatRepeat,
 		MultipartFormEncoded,
 		false,
 	)

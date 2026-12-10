@@ -62,7 +62,7 @@ func handleAutoTransferRulesRetrieveAutoTransferRules(ctx context.Context, cmd *
 	options, err := flagOptions(
 		cmd,
 		apiquery.NestedQueryFormatBrackets,
-		apiquery.ArrayQueryFormatComma,
+		apiquery.ArrayQueryFormatRepeat,
 		EmptyBody,
 		false,
 	)

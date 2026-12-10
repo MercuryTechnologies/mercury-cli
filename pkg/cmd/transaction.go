@@ -42,12 +42,16 @@ var transactionsUpdate = cli.Command{
 
 var transactionsList = cli.Command{
 	Name:    "list",
-	Usage:   "Retrieve a paginated list of all transactions across all accounts: the bank\ntransactions (such as ACH transfers, wires, and check deposits) and card\ntransactions on the organization's checking, savings, and credit card accounts.\nEach transaction includes its amount, status, created date (createdAt), posted\ndate (postedAt), and counterparty name (counterpartyName). This endpoint does\nnot need Books. For treasury account transactions, use getTreasuryTransactions.\nSupports advanced filtering by date ranges, status, categories, and cursor-based\npagination.",
+	Usage:   "Retrieve a paginated list of all transactions across all accounts: the bank\ntransactions (such as ACH transfers, wires, and check deposits) and card\ntransactions on the organization's checking, savings, and credit card accounts.\nEach transaction includes its amount, status, created date (createdAt), posted\ndate (postedAt), and counterparty name (counterpartyName). This endpoint does\nnot need Books. For treasury account transactions, use getTreasuryTransactions.\nSupports advanced filtering by date ranges, status, accountingStatus,\nreviewGroup, categories, and cursor-based pagination. start and end filter\ncreated time. GET /accounting/needs-review filters those dates on posted time,\nso with dates a reviewGroup list can differ from those counts.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[[]string]{
 			Name:      "account-id",
 			QueryPath: "accountId",
+		},
+		&requestflag.Flag[[]string]{
+			Name:      "accounting-status",
+			QueryPath: "accountingStatus",
 		},
 		&requestflag.Flag[[]string]{
 			Name:      "card-id",
@@ -96,6 +100,11 @@ var transactionsList = cli.Command{
 			QueryPath: "postedStart",
 		},
 		&requestflag.Flag[string]{
+			Name:      "review-group",
+			Usage:     "Needs Review group to list. One of readyToApprove, needsReview, missingCoding, or missingReceiptOrNote, the same names GET /accounting/needs-review counts. Combine it only with accountingStatus=pending. start and end on this list filter created time. The needs-review counts filter start and end on posted time, which is created time until a transaction posts, so with dates the list and the counts can differ.",
+			QueryPath: "reviewGroup",
+		},
+		&requestflag.Flag[string]{
 			Name:      "search",
 			Usage:     "Search term to look for in transaction descriptions, notes, recipient memos, and counterparty names.",
 			QueryPath: "search",
@@ -130,7 +139,7 @@ var transactionsList = cli.Command{
 
 var transactionsGet = cli.Command{
 	Name:    "get",
-	Usage:   "Retrieve a single transaction by its ID. Returns full transaction details\nincluding attachments, check images, and related metadata.",
+	Usage:   "Retrieve a single transaction by its ID. Returns full transaction details\nincluding attachments, check images, accounting status, what blocks marking it\nready, how its GL code was applied, and related metadata.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{
@@ -158,7 +167,7 @@ func handleTransactionsUpdate(ctx context.Context, cmd *cli.Command) error {
 	options, err := flagOptions(
 		cmd,
 		apiquery.NestedQueryFormatBrackets,
-		apiquery.ArrayQueryFormatComma,
+		apiquery.ArrayQueryFormatRepeat,
 		ApplicationJSON,
 		false,
 	)
@@ -204,7 +213,7 @@ func handleTransactionsList(ctx context.Context, cmd *cli.Command) error {
 	options, err := flagOptions(
 		cmd,
 		apiquery.NestedQueryFormatBrackets,
-		apiquery.ArrayQueryFormatComma,
+		apiquery.ArrayQueryFormatRepeat,
 		EmptyBody,
 		false,
 	)
@@ -262,7 +271,7 @@ func handleTransactionsGet(ctx context.Context, cmd *cli.Command) error {
 	options, err := flagOptions(
 		cmd,
 		apiquery.NestedQueryFormatBrackets,
-		apiquery.ArrayQueryFormatComma,
+		apiquery.ArrayQueryFormatRepeat,
 		EmptyBody,
 		false,
 	)
