@@ -5,10 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
 	"mime"
 	"net/http"
-	"net/http/httputil"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -63,10 +61,12 @@ func getDefaultRequestOptions(cmd *cli.Command) []option.RequestOption {
 	}
 	if cmd.IsSet("api-key") {
 		opts = append(opts, option.WithAPIKey(cmd.String("api-key")))
-	} else if token, err := auth.GetToken(auth.ResolveEnvironment(cmd)); err != nil {
-		fmt.Fprintf(os.Stderr, "Warning: %v\n", err)
-	} else if token != "" {
-		opts = append(opts, option.WithAPIKey(token))
+	} else if !hasExplicitAPIKey(cmd) && customBaseURL(cmd) == "" {
+		if token, err := auth.GetToken(auth.ResolveEnvironment(cmd)); err != nil {
+			fmt.Fprintf(os.Stderr, "Warning: %v\n", err)
+		} else if token != "" {
+			opts = append(opts, option.WithAPIKey(token))
+		}
 	}
 
 	// Override base URL if the --base-url flag is provided
@@ -86,27 +86,6 @@ func getDefaultRequestOptions(cmd *cli.Command) []option.RequestOption {
 
 	return opts
 }
-
-var debugMiddlewareOption = option.WithMiddleware(
-	func(r *http.Request, mn option.MiddlewareNext) (*http.Response, error) {
-		logger := log.Default()
-
-		if reqBytes, err := httputil.DumpRequest(r, true); err == nil {
-			logger.Printf("Request Content:\n%s\n", reqBytes)
-		}
-
-		resp, err := mn(r)
-		if err != nil {
-			return resp, err
-		}
-
-		if respBytes, err := httputil.DumpResponse(resp, true); err == nil {
-			logger.Printf("Response Content:\n%s\n", respBytes)
-		}
-
-		return resp, err
-	},
-)
 
 // isInputPiped tries to check for input being piped into the CLI which tells us that we should try to read
 // from stdin. This can be a bit tricky in some cases like when an stdin is connected to a pipe but nothing is

@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"os"
 
 	"github.com/MercuryTechnologies/mercury-cli/internal/auth"
@@ -45,7 +46,34 @@ var authStatus = cli.Command{
 	Action:   handleStatus,
 }
 
+func customBaseURL(cmd *cli.Command) string {
+	if baseURL := cmd.String("base-url"); baseURL != "" {
+		return baseURL
+	}
+	return os.Getenv("MERCURY_BASE_URL")
+}
+
+// displayBaseURL returns only scheme://host so userinfo, paths, and query
+// parameters in a custom base URL are never echoed to stderr or error output.
+func displayBaseURL(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return ""
+	}
+	return u.Scheme + "://" + u.Host
+}
+
+func hasExplicitAPIKey(cmd *cli.Command) bool {
+	return cmd.IsSet("api-key") || os.Getenv("MERCURY_API_KEY") != ""
+}
+
 func handleLogin(ctx context.Context, cmd *cli.Command) error {
+	if baseURL := customBaseURL(cmd); baseURL != "" {
+		if display := displayBaseURL(baseURL); display != "" {
+			return fmt.Errorf("browser login is not supported with a custom base URL (%s); OAuth only supports production and sandbox. Use --api-key or MERCURY_API_KEY instead", display)
+		}
+		return fmt.Errorf("browser login is not supported with a custom base URL; OAuth only supports production and sandbox. Use --api-key or MERCURY_API_KEY instead")
+	}
 	environment := auth.ResolveEnvironment(cmd)
 	config := auth.DefaultOAuthConfig(environment)
 	scopes, access := auth.ReadWriteScopes, "read and write"
@@ -138,8 +166,15 @@ func handleStatus(ctx context.Context, cmd *cli.Command) error {
 	fmt.Fprintln(os.Stderr, authRule.Render("  ──── ")+authTitle.Render("Authentication Status")+authRule.Render(" ────"))
 	fmt.Fprintln(os.Stderr)
 
-	if cmd.IsSet("api-key") || os.Getenv("MERCURY_API_KEY") != "" {
+	if hasExplicitAPIKey(cmd) {
 		fmt.Fprintln(os.Stderr, "  "+authDim.Render("  API Key      ")+authValue.Render("set (takes precedence)"))
+	}
+	if baseURL := customBaseURL(cmd); baseURL != "" {
+		display := displayBaseURL(baseURL)
+		if display == "" {
+			display = "set"
+		}
+		fmt.Fprintln(os.Stderr, "  "+authDim.Render("  Base URL     ")+authValue.Render(display)+authDim.Render(" (saved OAuth sessions disabled)"))
 	}
 
 	fmt.Fprintln(os.Stderr, "  "+authDim.Render("  Production   ")+authValue.Render(envTokenStatus(prod)))
