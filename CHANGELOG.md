@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/MercuryTechnologies/mercury-cli/compare/v0.15.2...v0.16.0) (2026-12-15)
+
+
+### Features
+
+* **stainless:** add users.create, users.update and users.delete ([d1d4ab7](https://github.com/MercuryTechnologies/mercury-cli/commit/d1d4ab7629f917035ab10a9852409beb4104d56f))
+
 ## [0.15.2](https://github.com/MercuryTechnologies/mercury-cli/compare/v0.15.1...v0.15.2) (2026-12-12)
 
 
