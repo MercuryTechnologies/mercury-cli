@@ -289,7 +289,10 @@ func init() {
 				Category: "API RESOURCE",
 				Suggest:  true,
 				Commands: []*cli.Command{
+					&usersCreate,
+					&usersUpdate,
 					&usersList,
+					&usersDelete,
 					&usersGet,
 				},
 			},
