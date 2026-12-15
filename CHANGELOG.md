@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.17.0](https://github.com/MercuryTechnologies/mercury-cli/compare/v0.16.0...v0.17.0) (2026-12-15)
+
+
+### Features
+
+* **stainless:** add the accounting reads ([c4e64b9](https://github.com/MercuryTechnologies/mercury-cli/commit/c4e64b94c55408797bdca09c44db169df8bb7597))
+
+
+### Bug Fixes
+
+* **cli:** add help text for accounting command groups ([#21](https://github.com/MercuryTechnologies/mercury-cli/issues/21)) ([9b71d42](https://github.com/MercuryTechnologies/mercury-cli/commit/9b71d427d321e7b7ab494a72e01283a9fff73d75))
+
 ## [0.16.0](https://github.com/MercuryTechnologies/mercury-cli/compare/v0.15.2...v0.16.0) (2026-12-15)
 
 
