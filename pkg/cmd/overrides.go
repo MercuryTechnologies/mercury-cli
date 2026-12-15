@@ -62,6 +62,14 @@ func setFlagUsage(cmd *cli.Command, name, usage string) {
 // space-separated path under `mercury`. Top-level entries show in the
 // `mercury --help` box.
 var groupUsage = map[string]string{
+	"accounting":                    "View accounting integration, fields, and sync status",
+	"accounting classes":            "List accounting classes from your connected ERP",
+	"accounting departments":        "List accounting departments from your connected ERP",
+	"accounting gl-codes":           "List accounting GL codes from your connected ERP",
+	"accounting integration":        "View connected accounting integration status",
+	"accounting needs-review":       "View Needs Review transaction queue counts",
+	"accounting sync-errors":        "View accounting sync failure counts by error",
+	"accounting vendors":            "List accounting vendors from your connected ERP",
 	"accounts":                      "List and view bank accounts",
 	"auto-transfer-rules":           "List auto-transfer rules",
 	"cards":                         "Issue, view, and manage debit and credit cards",
