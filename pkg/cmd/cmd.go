@@ -310,6 +310,62 @@ func init() {
 				},
 			},
 			{
+				Name:     "accounting:gl-codes",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&accountingGlCodesList,
+				},
+			},
+			{
+				Name:     "accounting:classes",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&accountingClassesList,
+				},
+			},
+			{
+				Name:     "accounting:departments",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&accountingDepartmentsList,
+				},
+			},
+			{
+				Name:     "accounting:vendors",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&accountingVendorsList,
+				},
+			},
+			{
+				Name:     "accounting:integration",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&accountingIntegrationGet,
+				},
+			},
+			{
+				Name:     "accounting:needs-review",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&accountingNeedsReviewGet,
+				},
+			},
+			{
+				Name:     "accounting:sync-errors",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&accountingSyncErrorsGet,
+				},
+			},
+			{
 				Name:     "accounts",
 				Category: "API RESOURCE",
 				Suggest:  true,
