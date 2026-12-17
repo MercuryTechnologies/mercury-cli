@@ -60,6 +60,7 @@ func TestTransactionsList(t *testing.T) {
 			"--start-after", "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
 			"--start-at", "start_at",
 			"--status", "pending",
+			"--uncategorized=true",
 		)
 	})
 }

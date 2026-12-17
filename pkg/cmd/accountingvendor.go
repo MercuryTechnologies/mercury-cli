@@ -16,7 +16,7 @@ import (
 
 var accountingVendorsList = cli.Command{
 	Name:    "list",
-	Usage:   "Retrieve a paginated list of the active vendors synced from the connected ERP\n(QuickBooks, Xero, or NetSuite), ordered by name. Each vendor has an id, a name,\nand platformUrl when the sync stored a link. The id is the ERP vendor id to use\nwhen assigning a vendor to a transaction. These are not Mercury recipients, not\nthe recipient-to-vendor mapping, and not Mercury Books counterparties. An\norganization with no ERP returns an empty list.",
+	Usage:   "Retrieve a paginated list of the active vendors synced from the connected ERP\n(QuickBooks, Xero, or NetSuite), ordered by name. Each vendor has an id, a name,\nand platformUrl when the sync stored a link. The id is the ERP vendor id to use\nwhen assigning a vendor to a transaction. These are not Mercury recipients, not\nthe recipient-to-vendor mapping, and not Mercury Books counterparties. For an\nERP customer, use listAccountingCustomers. An organization with no ERP returns\nan empty list.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{

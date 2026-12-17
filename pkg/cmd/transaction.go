@@ -42,7 +42,7 @@ var transactionsUpdate = cli.Command{
 
 var transactionsList = cli.Command{
 	Name:    "list",
-	Usage:   "Retrieve a paginated list of all transactions across all accounts: the bank\ntransactions (such as ACH transfers, wires, and check deposits) and card\ntransactions on the organization's checking, savings, and credit card accounts.\nEach transaction includes its amount, status, created date (createdAt), posted\ndate (postedAt), and counterparty name (counterpartyName). This endpoint does\nnot need Books. For treasury account transactions, use getTreasuryTransactions.\nSupports advanced filtering by date ranges, status, accountingStatus,\nreviewGroup, categories, and cursor-based pagination. start and end filter\ncreated time. GET /accounting/needs-review filters those dates on posted time,\nso with dates a reviewGroup list can differ from those counts.",
+	Usage:   "Retrieve a paginated list of all transactions across all accounts: the bank\ntransactions (such as ACH transfers, wires, and check deposits) and card\ntransactions on the organization's checking, savings, and credit card accounts.\nEach transaction includes its amount, status, created date (createdAt), posted\ndate (postedAt), and counterparty name (counterpartyName). This endpoint does\nnot need Books. For treasury account transactions, use getTreasuryTransactions.\nSupports advanced filtering by date ranges, status, accountingStatus,\nreviewGroup, categories, uncategorized, and cursor-based pagination. Pass\nuncategorized=true to list transactions with no custom category (categoryId).\nThat filter is not mercuryCategory and not a missing GL code. uncategorized=true\ncan't be combined with categoryId. start and end filter created time. GET\n/accounting/needs-review filters those dates on posted time, so with dates a\nreviewGroup list can differ from those counts.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[[]string]{
@@ -127,6 +127,11 @@ var transactionsList = cli.Command{
 		&requestflag.Flag[[]string]{
 			Name:      "status",
 			QueryPath: "status",
+		},
+		&requestflag.Flag[bool]{
+			Name:      "uncategorized",
+			Usage:     "true keeps transactions with no custom category (categoryId). false keeps transactions that have one. Omit it to apply no filter. uncategorized=true can't be combined with categoryId. With uncategorized=false, categoryId still applies. This is the custom category, not mercuryCategory and not a GL code.",
+			QueryPath: "uncategorized",
 		},
 		&requestflag.Flag[int64]{
 			Name:  "max-items",
