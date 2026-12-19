@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/MercuryTechnologies/mercury-cli/compare/v0.17.0...v0.18.0) (2026-12-19)
+
+
+### Features
+
+* **cli:** reveal cards through a signed Lithic URL ([#23](https://github.com/MercuryTechnologies/mercury-cli/issues/23)) ([d49f00d](https://github.com/MercuryTechnologies/mercury-cli/commit/d49f00dcfd3cb309ab5205f63fcc79727533092e))
+
 ## [0.17.0](https://github.com/MercuryTechnologies/mercury-cli/compare/v0.16.0...v0.17.0) (2026-12-15)
 
 
