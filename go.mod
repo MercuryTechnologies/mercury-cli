@@ -18,6 +18,7 @@ require (
 	github.com/urfave/cli/v3 v3.3.2
 	github.com/zalando/go-keyring v0.2.6
 	golang.org/x/sys v0.38.0
+	pgregory.net/rapid v1.3.0
 )
 
 require (

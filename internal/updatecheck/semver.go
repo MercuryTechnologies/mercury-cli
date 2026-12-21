@@ -23,11 +23,11 @@ func parseSemver(s string) (semver, bool) {
 	}
 	var out semver
 	for i, p := range parts {
-		if p == "" {
+		if p == "" || !allASCIIDigits(p) {
 			return semver{}, false
 		}
 		n, err := strconv.Atoi(p)
-		if err != nil || n < 0 {
+		if err != nil {
 			return semver{}, false
 		}
 		switch i {
@@ -40,6 +40,15 @@ func parseSemver(s string) (semver, bool) {
 		}
 	}
 	return out, true
+}
+
+func allASCIIDigits(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 // less reports whether a is strictly older than b.

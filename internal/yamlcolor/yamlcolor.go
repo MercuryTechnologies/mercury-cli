@@ -2,9 +2,14 @@
 package yamlcolor
 
 import (
+	"bytes"
+	"regexp"
+
 	"github.com/goccy/go-yaml/lexer"
 	"github.com/goccy/go-yaml/printer"
 )
+
+var ansiSGRRe = regexp.MustCompile(`\x1b\[[0-9;]*m`)
 
 // A palette that roughly mirrors tidwall/pretty's TerminalStyle,
 // so colored YAML and colored JSON look consistent side-by-side.
@@ -38,6 +43,11 @@ func Color(src []byte) []byte {
 	// YAML docs and rely on newline separation between them.
 	if len(src) > 0 && src[len(src)-1] == '\n' && (len(out) == 0 || out[len(out)-1] != '\n') {
 		out = append(out, '\n')
+	}
+	// goccy/go-yaml's lexer omits \x, \u, and \U escapes from token origins and
+	// drops tokens on scan errors; return uncolored input if any byte changed.
+	if !bytes.Equal(ansiSGRRe.ReplaceAll(out, nil), src) {
+		return bytes.Clone(src)
 	}
 	return out
 }

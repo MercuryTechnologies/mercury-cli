@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
+	"sync"
 	"time"
 
 	"github.com/zalando/go-keyring"
@@ -24,6 +26,40 @@ type TokenSet struct {
 	RefreshToken string    `json:"refresh_token,omitempty"`
 	TokenType    string    `json:"token_type"`
 	Expiry       time.Time `json:"expiry"`
+	SavedAt      time.Time `json:"saved_at,omitempty"`
+}
+
+var (
+	lastSavedAtMu sync.Mutex
+	lastSavedAt   time.Time
+)
+
+// Advances by 1ns when the wall clock does not move forward (e.g. coarse Windows timers).
+func nextSavedAt() time.Time {
+	lastSavedAtMu.Lock()
+	defer lastSavedAtMu.Unlock()
+	now := time.Now().UTC()
+	if !now.After(lastSavedAt) {
+		now = lastSavedAt.Add(time.Nanosecond)
+	}
+	lastSavedAt = now
+	return now
+}
+
+func isNewerToken(candidate, existing *TokenSet) bool {
+	if candidate == nil {
+		return false
+	}
+	if existing == nil {
+		return true
+	}
+	if candidate.SavedAt.IsZero() {
+		return false
+	}
+	if existing.SavedAt.IsZero() {
+		return true
+	}
+	return candidate.SavedAt.After(existing.SavedAt)
 }
 
 // IsExpired returns true if the access token is expired or will expire within 30 seconds.
@@ -31,14 +67,39 @@ func (t *TokenSet) IsExpired() bool {
 	return time.Now().After(t.Expiry.Add(-30 * time.Second))
 }
 
-// LoadToken returns the stored token set for the given environment. It
-// checks the system keyring first, then the plaintext fallback file.
-// Returns (nil, nil) if no tokens are stored in either location.
+func loadSafeFallbackEntry(environment string) *TokenSet {
+	path, err := CredentialsPath()
+	if err != nil {
+		return nil
+	}
+	if runtime.GOOS != "windows" {
+		info, err := os.Stat(path)
+		if err != nil || info.Mode().Perm()&0022 != 0 {
+			return nil
+		}
+	}
+	file, err := loadCredentialsFile()
+	if err != nil {
+		return nil
+	}
+	fb := file[environment]
+	if fb == nil || fb.AccessToken == "" {
+		return nil
+	}
+	return fb
+}
+
+// LoadToken returns the most recently saved token set for the given environment,
+// preferring the keyring when timestamps are absent or equal. Returns (nil, nil)
+// if no tokens are stored in either location.
 func LoadToken(environment string) (*TokenSet, error) {
 	if secret, err := keyringGet(keyringService, environment); err == nil {
 		var tokens TokenSet
 		if jerr := json.Unmarshal([]byte(secret), &tokens); jerr != nil {
 			return nil, fmt.Errorf("parsing stored credentials: %w", jerr)
+		}
+		if fb := loadSafeFallbackEntry(environment); isNewerToken(fb, &tokens) {
+			return fb, nil
 		}
 		return &tokens, nil
 	}
@@ -59,7 +120,10 @@ func LoadToken(environment string) (*TokenSet, error) {
 // at ~/.config/mercury/credentials.json with 0600 permissions. The returned
 // bool is true when the plaintext fallback was used.
 func SaveToken(environment string, tokens *TokenSet) (insecure bool, err error) {
-	data, err := json.Marshal(tokens)
+	toSave := *tokens
+	toSave.SavedAt = nextSavedAt()
+
+	data, err := json.Marshal(&toSave)
 	if err != nil {
 		return false, err
 	}
@@ -71,15 +135,14 @@ func SaveToken(environment string, tokens *TokenSet) (insecure bool, err error) 
 		return false, nil
 	}
 
-	// Keyring write failed — best-effort purge of any prior keyring entry so
-	// a successful keyringGet later can't shadow the fresh fallback value.
+	// Best-effort purge of any prior keyring entry before falling back to disk.
 	_ = keyringDelete(keyringService, environment)
 
 	file, err := loadCredentialsFile()
 	if err != nil {
 		return false, fmt.Errorf("reading fallback credentials: %w", err)
 	}
-	file[environment] = tokens
+	file[environment] = &toSave
 	if err := saveCredentialsFile(file); err != nil {
 		return false, fmt.Errorf("writing fallback credentials: %w", err)
 	}

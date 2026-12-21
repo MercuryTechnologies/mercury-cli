@@ -166,11 +166,11 @@ func (d lithicCardDetails) toRevealedCard() (revealedCard, error) {
 		return revealedCard{}, errors.New("fetching card details: response is missing the card number or CVC")
 	}
 	month, err := strconv.Atoi(strings.TrimSpace(d.ExpMonth))
-	if err != nil {
+	if err != nil || month < 1 || month > 12 {
 		return revealedCard{}, fmt.Errorf("fetching card details: invalid expiration month %q", d.ExpMonth)
 	}
 	year, err := strconv.Atoi(strings.TrimSpace(d.ExpYear))
-	if err != nil {
+	if err != nil || year <= 0 {
 		return revealedCard{}, fmt.Errorf("fetching card details: invalid expiration year %q", d.ExpYear)
 	}
 	return revealedCard{

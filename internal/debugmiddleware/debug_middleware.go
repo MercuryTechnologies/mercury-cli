@@ -73,37 +73,38 @@ func (m *RequestLogger) Middleware() Middleware {
 func (m *RequestLogger) redactHeaders(h http.Header) http.Header {
 	redactedHeaders := h.Clone()
 
-	// Notably, the clauses below are written so they can redact multiple
-	// headers of the same name if necessary.
-	if values := redactedHeaders.Values("Authorization"); len(values) > 0 {
-		redactedHeaders.Del("Authorization")
-
-		for _, value := range values {
-			// In case we're using something like a bearer token (e.g. `Bearer
-			// <my_token>`), keep the `Bearer` part for more debugging
-			// information.
-			if authKind, _, ok := strings.Cut(value, " "); ok {
-				redactedHeaders.Add("Authorization", authKind+" "+redactedPlaceholder)
-			} else {
-				redactedHeaders.Add("Authorization", redactedPlaceholder)
+	for k, values := range redactedHeaders {
+		if len(values) == 0 {
+			continue
+		}
+		if strings.EqualFold(k, "authorization") {
+			for i, value := range values {
+				// Preserve the scheme prefix (e.g. "Bearer") for debugging while redacting the secret.
+				if authKind, _, ok := strings.Cut(value, " "); ok {
+					values[i] = authKind + " " + redactedPlaceholder
+				} else {
+					values[i] = redactedPlaceholder
+				}
+			}
+			continue
+		}
+		if m.isSensitiveHeader(k) {
+			for i := range values {
+				values[i] = redactedPlaceholder
 			}
 		}
 	}
 
+	return redactedHeaders
+}
+
+func (m *RequestLogger) isSensitiveHeader(name string) bool {
 	for _, header := range m.sensitiveHeaders {
-		values := redactedHeaders.Values(header)
-		if len(values) == 0 {
-			continue
-		}
-
-		redactedHeaders.Del(header)
-
-		for range values {
-			redactedHeaders.Add(header, redactedPlaceholder)
+		if strings.EqualFold(name, header) {
+			return true
 		}
 	}
-
-	return redactedHeaders
+	return false
 }
 
 // redactRequest redacts sensitive information from the request for logging

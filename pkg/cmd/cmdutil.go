@@ -14,6 +14,8 @@ import (
 	"slices"
 	"strings"
 	"syscall"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/MercuryTechnologies/mercury-cli/internal/auth"
 	"github.com/MercuryTechnologies/mercury-cli/internal/jsonview"
@@ -241,6 +243,21 @@ func writeBinaryResponse(response *http.Response, stdout io.Writer, outfile stri
 	}
 }
 
+// Cap at 200 bytes so CreateTemp's random suffix stays under NAME_MAX, require valid UTF-8 for APFS,
+// and reject control runes so Content-Disposition values cannot inject terminal escape sequences.
+func sanitizeDownloadFilename(raw string) (string, bool) {
+	name := filepath.Base(strings.ReplaceAll(raw, "\\", "/"))
+	if name == "" || name == "." || name == ".." || len(name) > 200 || !utf8.ValidString(name) || strings.ContainsAny(name, `/\`) {
+		return "", false
+	}
+	for _, r := range name {
+		if unicode.IsControl(r) {
+			return "", false
+		}
+	}
+	return name, true
+}
+
 // Return a writable file handle to a new file, which attempts to choose a good filename
 // based on the Content-Disposition header or sniffing the MIME filetype of the response.
 func createDownloadFile(response *http.Response, data []byte) (*os.File, error) {
@@ -250,12 +267,13 @@ func createDownloadFile(response *http.Response, data []byte) (*os.File, error) 
 	_, params, err := mime.ParseMediaType(disp)
 	if err == nil {
 		if dispFilename, ok := params["filename"]; ok {
-			// Only use the last path component to prevent directory traversal
-			filename = filepath.Base(dispFilename)
-			// Try to create the file with exclusive flag to avoid race conditions
-			file, err := os.OpenFile(filename, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
-			if err == nil {
-				return file, nil
+			if safe, ok := sanitizeDownloadFilename(dispFilename); ok {
+				filename = safe
+				// Try to create the file with exclusive flag to avoid race conditions
+				file, err := os.OpenFile(filename, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
+				if err == nil {
+					return file, nil
+				}
 			}
 		}
 	}
@@ -266,7 +284,11 @@ func createDownloadFile(response *http.Response, data []byte) (*os.File, error) 
 		ext = guessExtension(data)
 	}
 	base := strings.TrimSuffix(filename, ext)
-	return os.CreateTemp(".", base+"-*"+ext)
+	file, err := os.CreateTemp(".", base+"-*"+ext)
+	if err != nil && filename != "file" {
+		return os.CreateTemp(".", "file-*"+guessExtension(data))
+	}
+	return file, err
 }
 
 func guessExtension(data []byte) string {
@@ -408,10 +430,12 @@ func ShowJSON(res gjson.Result, opts ShowJSONOpts) error {
 		if transformed.Exists() {
 			res = transformed
 		}
+		opts.Transform = ""
 	}
 
-	if res.IsArray() && len(res.Array()) == 0 {
-		fmt.Fprintln(os.Stderr, noResultsMessage)
+	explicitJSON := opts.ExplicitFormat && strings.EqualFold(opts.Format, "json")
+	if res.IsArray() && len(res.Array()) == 0 && !explicitJSON {
+		fmt.Fprintln(opts.Stderr, noResultsMessage)
 		return nil
 	}
 
@@ -428,12 +452,6 @@ func ShowJSON(res gjson.Result, opts ShowJSONOpts) error {
 			jsonOpts := opts
 			jsonOpts.Format = "json"
 			return ShowJSON(res, jsonOpts)
-		}
-		if opts.Transform != "" {
-			transformed := res.Get(opts.Transform)
-			if transformed.Exists() {
-				res = transformed
-			}
 		}
 		return jsonview.ExploreJSON(opts.Title, res)
 	default:
@@ -514,7 +532,7 @@ func ShowJSONIterator[T any](iter jsonview.Iterator[T], itemsToDisplay int64, op
 	}
 
 	if len(output) == 0 {
-		fmt.Fprintln(os.Stderr, noResultsMessage)
+		fmt.Fprintln(opts.Stderr, noResultsMessage)
 		return iter.Err()
 	}
 
