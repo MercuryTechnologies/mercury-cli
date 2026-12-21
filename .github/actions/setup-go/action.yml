@@ -1,5 +1,5 @@
 name: Setup Go
-description: 'Sets up Go environment, authenticating against the private Go SDK repo and linking its matching branch on staging'
+description: 'Sets up Go environment, authenticating against the private Go SDK repo and linking its matching non-main branch on staging'
 inputs:
   go-version:
     required: false
@@ -74,13 +74,14 @@ runs:
       shell: bash
       run: ./scripts/check-go-version
 
-    # Build against the Go SDK branch matching this one. The module path stays
-    # `mercury-go` (that is what mercury-go-staging's go.mod declares), so the rewrite
-    # below is what redirects the fetch to the staging repo. mercury-go-staging has no
-    # release tags, so when it has no branch of this name, skip the rewrite and let the
-    # version pinned in go.mod resolve from the public mercury-go.
+    # Skip main so staging CI builds the released mercury-go version in go.mod (matching
+    # nix build). On non-main branches, mercury-go-staging declares module path mercury-go
+    # and has no release tags, so rewrite only when a matching branch exists.
     - name: Link staging branch
-      if: github.repository == 'MercuryTechnologies/mercury-cli-staging'
+      if: >-
+        github.repository == 'MercuryTechnologies/mercury-cli-staging'
+        && startsWith(github.ref, 'refs/heads/')
+        && github.ref != 'refs/heads/main'
       shell: bash
       env:
         REF: ${{ github.ref_name }}
