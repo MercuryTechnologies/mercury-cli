@@ -15,7 +15,7 @@ import (
 
 var accountingIntegrationGet = cli.Command{
 	Name:            "get",
-	Usage:           "Read which ERP is connected before syncing. Returns the platform (QuickBooks,\nXero, NetSuite, or none), onboarding status, connection health, whether it needs\na reconnect or a subscription renewal, whether sync is paused, and whether auto\nsync is on and how often it runs (daily or weekly). When auto sync is on,\nreviewed rows go out on the next run and a sync call is optional. Call this for\nthe connection, its health, or the auto sync setting.",
+	Usage:           "Read which ERP is connected before syncing, and which ledger a categorization\nshould go to. Returns the platform (QuickBooks, Xero, NetSuite, or none),\nonboarding status, connection health, whether it needs a reconnect or a\nsubscription renewal, whether sync is paused, whether auto sync is on and how\noften it runs (daily or weekly), and `activeGeneralLedger` (`books`,\n`thirdPartyErp`, or null). A Books instance can exist while a third-party ERP is\nactive. Categorize on `activeGeneralLedger`. When auto sync is on, reviewed rows\ngo out on the next run and a sync call is optional. Call this for the\nconnection, its health, the auto sync setting, or the active ledger.",
 	Suggest:         true,
 	Flags:           []cli.Flag{},
 	Action:          handleAccountingIntegrationGet,

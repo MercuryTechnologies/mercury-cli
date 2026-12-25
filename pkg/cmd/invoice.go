@@ -74,6 +74,11 @@ var invoicesCreate = requestflag.WithInnerFlags(cli.Command{
 			Required: true,
 			BodyPath: "useRealAccountNumber",
 		},
+		&requestflag.Flag[*bool]{
+			Name:     "auto-reminders-enabled",
+			Usage:    " Whether automated payment reminders are sent to the payer (1 week before, 1 day before, 1 day after, and 1 week after the due date). If omitted, defaults to the organization's automatic reminders setting in its invoicing settings.",
+			BodyPath: "autoRemindersEnabled",
+		},
 		&requestflag.Flag[*string]{
 			Name:     "currency-code",
 			Usage:    " ISO 4217 currency code for the invoice. Defaults to USD if not provided.",
@@ -205,6 +210,11 @@ var invoicesUpdate = requestflag.WithInnerFlags(cli.Command{
 			Usage:    " Whether or not the invoice payment instructions will show the real account and routing number for the destination account or use virtual account numbers instead.",
 			Required: true,
 			BodyPath: "useRealAccountNumber",
+		},
+		&requestflag.Flag[*bool]{
+			Name:     "auto-reminders-enabled",
+			Usage:    " Whether automated payment reminders are sent to the payer (1 week before, 1 day before, 1 day after, and 1 week after the due date). If omitted, the invoice keeps its current setting.",
+			BodyPath: "autoRemindersEnabled",
 		},
 		&requestflag.Flag[*string]{
 			Name:     "internal-note",

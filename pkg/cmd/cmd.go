@@ -252,6 +252,28 @@ func init() {
 				},
 			},
 			{
+				Name:     "spend:requests",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&spendRequestsCreate,
+					&spendRequestsUpdate,
+					&spendRequestsList,
+					&spendRequestsCancel,
+					&spendRequestsDeny,
+					&spendRequestsGet,
+				},
+			},
+			{
+				Name:     "spend:requests:settings",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&spendRequestsSettingsUpdate,
+					&spendRequestsSettingsGet,
+				},
+			},
+			{
 				Name:     "statements",
 				Category: "API RESOURCE",
 				Suggest:  true,
@@ -424,6 +446,7 @@ func init() {
 				Suggest:  true,
 				Commands: []*cli.Command{
 					&transactionsAttachmentsAttach,
+					&transactionsAttachmentsDetach,
 				},
 			},
 			{

@@ -25,6 +25,7 @@ func TestInvoicesCreate(t *testing.T) {
 			"--invoice-date", "'2016-07-22'",
 			"--line-item", "{name: x, quantity: 0, unitPrice: 0, productId: 182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e, salesTaxRate: 0}",
 			"--use-real-account-number=true",
+			"--auto-reminders-enabled=true",
 			"--currency-code", "currencyCode",
 			"--internal-note", "x",
 			"--invoice-number", "x",
@@ -58,6 +59,7 @@ func TestInvoicesCreate(t *testing.T) {
 			"--line-item.product-id", "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
 			"--line-item.sales-tax-rate", "0",
 			"--use-real-account-number=true",
+			"--auto-reminders-enabled=true",
 			"--currency-code", "currencyCode",
 			"--internal-note", "x",
 			"--invoice-number", "x",
@@ -87,6 +89,7 @@ func TestInvoicesCreate(t *testing.T) {
 			"    productId: 182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e\n" +
 			"    salesTaxRate: 0\n" +
 			"useRealAccountNumber: true\n" +
+			"autoRemindersEnabled: true\n" +
 			"currencyCode: currencyCode\n" +
 			"internalNote: x\n" +
 			"invoiceNumber: x\n" +
@@ -119,6 +122,7 @@ func TestInvoicesUpdate(t *testing.T) {
 			"--invoice-number", "x",
 			"--line-item", "{name: x, quantity: 0, unitPrice: 0, productId: 182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e, salesTaxRate: 0}",
 			"--use-real-account-number=true",
+			"--auto-reminders-enabled=true",
 			"--internal-note", "x",
 			"--payer-memo", "x",
 			"--po-number", "x",
@@ -149,6 +153,7 @@ func TestInvoicesUpdate(t *testing.T) {
 			"--line-item.product-id", "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
 			"--line-item.sales-tax-rate", "0",
 			"--use-real-account-number=true",
+			"--auto-reminders-enabled=true",
 			"--internal-note", "x",
 			"--payer-memo", "x",
 			"--po-number", "x",
@@ -174,6 +179,7 @@ func TestInvoicesUpdate(t *testing.T) {
 			"    productId: 182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e\n" +
 			"    salesTaxRate: 0\n" +
 			"useRealAccountNumber: true\n" +
+			"autoRemindersEnabled: true\n" +
 			"internalNote: x\n" +
 			"payerMemo: x\n" +
 			"poNumber: x\n" +

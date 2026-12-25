@@ -16,7 +16,7 @@ import (
 
 var onboardingApply = requestflag.WithInnerFlags(cli.Command{
 	Name:    "apply",
-	Usage:   "Submit onboarding data to prefill a Mercury business banking or formation\napplication, and get back a signup link for the applicant. Needs no API key. The\npartner is set by the server. Accepts the same onboarding data as the partner\nAPI, including documents; no invite email is sent.",
+	Usage:   "Submit onboarding data to prefill a Mercury business banking or formation\napplication, and get back a signup link for the applicant. Needs no API key. The\npartner is set by the server. Accepts the same onboarding data as the partner\nAPI, including documents; no invite email is sent. For both `businessBanking`\nand `formation`, supplied answers to questions in the\n`GET /onboarding/questions` catalogue must satisfy its `answerSchema` for the\nsame `applicationKind`, or the request is rejected with 400\n`invalid_onboarding_data`; the exception is that for `businessBanking`,\n`onboardingData.formationDetails.federalEin` also accepts `Pending` and null.\n`applicationKind` alone selects the application:\n`onboardingData.applicationType` `FormationApplication` is rejected even though\nthe shared schema lists it. A business banking application ignores\n`founderVesting` and `beneficialOwners[].vestingStartDate` and does not store\nthem; a malformed value is still rejected.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{
@@ -54,7 +54,7 @@ var onboardingApply = requestflag.WithInnerFlags(cli.Command{
 		},
 		&requestflag.InnerFlag[*string]{
 			Name:       "onboarding-data.application-type",
-			Usage:      `Allowed values: "PendingEINApplication", "DefaultApplication".`,
+			Usage:      `Allowed values: "PendingEINApplication", "DefaultApplication", "FormationApplication".`,
 			InnerField: "applicationType",
 		},
 		&requestflag.InnerFlag[map[string]any]{
@@ -72,6 +72,11 @@ var onboardingApply = requestflag.WithInnerFlags(cli.Command{
 		&requestflag.InnerFlag[map[string]any]{
 			Name:       "onboarding-data.formation-details",
 			InnerField: "formationDetails",
+		},
+		&requestflag.InnerFlag[map[string]any]{
+			Name:       "onboarding-data.founder-vesting",
+			Usage:      " The founders' vesting schedule, for a formation application. An omitted\n field keeps Mercury's standard terms. Other applications ignore valid values\n and don't store them; invalid values are still rejected.",
+			InnerField: "founderVesting",
 		},
 		&requestflag.InnerFlag[*string]{
 			Name:       "onboarding-data.invite-email",

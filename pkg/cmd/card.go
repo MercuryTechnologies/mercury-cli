@@ -247,7 +247,7 @@ var cardsGet = cli.Command{
 
 var cardsReveal = cli.Command{
 	Name:    "reveal",
-	Usage:   "Retrieve the full card number, expiration date, and CVC for a card. Available\nfor agentic cards only.",
+	Usage:   "This Vault endpoint is deprecated and no longer works. Use `createCardRevealUrl`\n(`POST /cards/{cardId}/reveal-url` on `api.mercury.com`) instead.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{

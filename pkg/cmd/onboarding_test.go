@@ -17,7 +17,7 @@ func TestOnboardingApply(t *testing.T) {
 			"--api-key", "string",
 			"onboarding", "apply",
 			"--application-kind", "businessBanking",
-			"--onboarding-data", "{beneficialOwners: [{address1: address1, address2: address2, citizenshipStatus: USCitizen, city: city, country: country, dateOfBirth: '2016-07-22', email: email, firstName: x, identificationBlob: identificationBlob, identificationType: Passport, isPep: IsPep, jobTitle: ChiefExecutiveOfficer, lastName: x, otherJobTitle: otherJobTitle, percentOwnership: 0, phoneNumber: phoneNumber, postalCode: postalCode, region: region, socialProfileLinks: [x], state: state}], partner: x, about: {countriesOfOperations: [string], countryOfOperation: countryOfOperation, description: description, industry: industry, legalBusinessName: legalBusinessName, website: website}, applicationType: PendingEINApplication, businessContactDetails: {address1: address1, address2: address2, city: city, country: country, phoneNumber: phoneNumber, postalCode: postalCode, state: state}, businessLegalAddress: {address1: address1, address2: address2, city: city, country: country, postalCode: postalCode, region: region}, businessPhysicalAddress: {address1: address1, address2: address2, city: city, country: country, postalCode: postalCode, region: region}, formationDetails: {companyOriginCountry: companyOriginCountry, companyStructure: CCorp, einDocumentFileBlob: einDocumentFileBlob, eINDocumentFileBlob: eINDocumentFileBlob, federalEin: 12-3456789, foreignBusinessNumber: x, formationDocumentFileBlob: 12-3456789, formationDocumentType: ArticlesOfIncorporation}, inviteEmail: inviteEmail, webhookURL: webhookURL}",
+			"--onboarding-data", "{beneficialOwners: [{address1: address1, address2: address2, citizenshipStatus: USCitizen, city: city, country: country, dateOfBirth: '2016-07-22', email: email, firstName: x, identificationBlob: identificationBlob, identificationType: Passport, isPep: IsPep, jobTitle: ChiefExecutiveOfficer, lastName: x, otherJobTitle: otherJobTitle, percentOwnership: 0, phoneNumber: phoneNumber, postalCode: postalCode, region: region, socialProfileLinks: [x], state: state, vestingStartDate: '2016-07-22'}], partner: x, about: {countriesOfOperations: [string], countryOfOperation: countryOfOperation, description: description, industry: industry, legalBusinessName: legalBusinessName, website: website}, applicationType: PendingEINApplication, businessContactDetails: {address1: address1, address2: address2, city: city, country: country, phoneNumber: phoneNumber, postalCode: postalCode, state: state}, businessLegalAddress: {address1: address1, address2: address2, city: city, country: country, postalCode: postalCode, region: region}, businessPhysicalAddress: {address1: address1, address2: address2, city: city, country: country, postalCode: postalCode, region: region}, formationDetails: {companyOriginCountry: companyOriginCountry, companyStructure: CCorp, einDocumentFileBlob: einDocumentFileBlob, eINDocumentFileBlob: eINDocumentFileBlob, federalEin: 12-3456789, foreignBusinessNumber: x, formationDocumentFileBlob: 12-3456789, formationDocumentType: ArticlesOfIncorporation}, founderVesting: {vestingPeriod: fourYears, vestingPeriodCliff: oneYear}, inviteEmail: inviteEmail, webhookURL: webhookURL}",
 			"--client", "mcp",
 		)
 	})
@@ -32,7 +32,7 @@ func TestOnboardingApply(t *testing.T) {
 			"--api-key", "string",
 			"onboarding", "apply",
 			"--application-kind", "businessBanking",
-			"--onboarding-data.beneficial-owners", "[{address1: address1, address2: address2, citizenshipStatus: USCitizen, city: city, country: country, dateOfBirth: '2016-07-22', email: email, firstName: x, identificationBlob: identificationBlob, identificationType: Passport, isPep: IsPep, jobTitle: ChiefExecutiveOfficer, lastName: x, otherJobTitle: otherJobTitle, percentOwnership: 0, phoneNumber: phoneNumber, postalCode: postalCode, region: region, socialProfileLinks: [x], state: state}]",
+			"--onboarding-data.beneficial-owners", "[{address1: address1, address2: address2, citizenshipStatus: USCitizen, city: city, country: country, dateOfBirth: '2016-07-22', email: email, firstName: x, identificationBlob: identificationBlob, identificationType: Passport, isPep: IsPep, jobTitle: ChiefExecutiveOfficer, lastName: x, otherJobTitle: otherJobTitle, percentOwnership: 0, phoneNumber: phoneNumber, postalCode: postalCode, region: region, socialProfileLinks: [x], state: state, vestingStartDate: '2016-07-22'}]",
 			"--onboarding-data.partner", "x",
 			"--onboarding-data.about", "{countriesOfOperations: [string], countryOfOperation: countryOfOperation, description: description, industry: industry, legalBusinessName: legalBusinessName, website: website}",
 			"--onboarding-data.application-type", "PendingEINApplication",
@@ -40,6 +40,7 @@ func TestOnboardingApply(t *testing.T) {
 			"--onboarding-data.business-legal-address", "{address1: address1, address2: address2, city: city, country: country, postalCode: postalCode, region: region}",
 			"--onboarding-data.business-physical-address", "{address1: address1, address2: address2, city: city, country: country, postalCode: postalCode, region: region}",
 			"--onboarding-data.formation-details", "{companyOriginCountry: companyOriginCountry, companyStructure: CCorp, einDocumentFileBlob: einDocumentFileBlob, eINDocumentFileBlob: eINDocumentFileBlob, federalEin: 12-3456789, foreignBusinessNumber: x, formationDocumentFileBlob: 12-3456789, formationDocumentType: ArticlesOfIncorporation}",
+			"--onboarding-data.founder-vesting", "{vestingPeriod: fourYears, vestingPeriodCliff: oneYear}",
 			"--onboarding-data.invite-email", "inviteEmail",
 			"--onboarding-data.webhook-url", "webhookURL",
 			"--client", "mcp",
@@ -73,6 +74,7 @@ func TestOnboardingApply(t *testing.T) {
 			"      socialProfileLinks:\n" +
 			"        - x\n" +
 			"      state: state\n" +
+			"      vestingStartDate: '2016-07-22'\n" +
 			"  partner: x\n" +
 			"  about:\n" +
 			"    countriesOfOperations:\n" +
@@ -114,6 +116,9 @@ func TestOnboardingApply(t *testing.T) {
 			"    foreignBusinessNumber: x\n" +
 			"    formationDocumentFileBlob: 12-3456789\n" +
 			"    formationDocumentType: ArticlesOfIncorporation\n" +
+			"  founderVesting:\n" +
+			"    vestingPeriod: fourYears\n" +
+			"    vestingPeriodCliff: oneYear\n" +
 			"  inviteEmail: inviteEmail\n" +
 			"  webhookURL: webhookURL\n" +
 			"client: mcp\n")
