@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.19.0](https://github.com/MercuryTechnologies/mercury-cli/compare/v0.18.0...v0.19.0) (2026-12-28)
+
+
+### Features
+
+* **cli:** confirm receipt removal and Spend Requests disable, add group help SPM-8433 ([#27](https://github.com/MercuryTechnologies/mercury-cli/issues/27)) ([79b0467](https://github.com/MercuryTechnologies/mercury-cli/commit/79b0467cbe82f1e5a80e6c637972ad57cce35b21))
+
+
+### Bug Fixes
+
+* **ci:** build staging main against the released Go SDK in go.mod ([#26](https://github.com/MercuryTechnologies/mercury-cli/issues/26)) ([83c3122](https://github.com/MercuryTechnologies/mercury-cli/commit/83c3122f49e891ed83a4113e27cfb9a7dafd4dff))
+* **cli:** fix JSON/YAML output, stale keyring auth, downloads, and parsers ([#24](https://github.com/MercuryTechnologies/mercury-cli/issues/24)) ([e701b8a](https://github.com/MercuryTechnologies/mercury-cli/commit/e701b8ab5eed4199f15ddb66c76ebb2ec71e9f66))
+
+
+### Chores
+
+* sync specs from MWB@v2026.12.24.89684+61bce5b ([4bc96ea](https://github.com/MercuryTechnologies/mercury-cli/commit/4bc96ea538d6201994fee05f4d22b218aaed22c3))
+
 ## [0.18.0](https://github.com/MercuryTechnologies/mercury-cli/compare/v0.17.0...v0.18.0) (2026-12-19)
 
 
