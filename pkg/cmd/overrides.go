@@ -89,15 +89,17 @@ var groupUsage = map[string]string{
 	"recipients invites":            "Create and manage recipient invites",
 	"request-transfer":              "Request and view transfer approvals",
 	"safes":                         "List and download SAFE agreements",
-	"spend":                         "Manage budgets, receipts, and reimbursements",
+	"spend":                         "Manage budgets, receipts, reimbursements, and spend requests",
 	"spend budgets":                 "Create, update, and manage budgets",
 	"spend receipts":                "Upload receipts and match them to transactions",
 	"spend reimbursements":          "Create, review, and track reimbursements",
+	"spend requests":                "Create, review, and manage spend requests",
+	"spend requests settings":       "View and toggle Spend Requests organization settings",
 	"statements":                    "Download account statements as PDF",
 	"statements accounts":           "List monthly account statements",
 	"statements treasury":           "List treasury account statements",
 	"transactions":                  "Search, update, and attach files to transactions",
-	"transactions attachments":      "Upload file attachments to transactions",
+	"transactions attachments":      "Upload and remove transaction file attachments",
 	"treasury":                      "View treasury accounts and transactions",
 	"users":                         "List and view organization team members",
 	"webhooks":                      "Set up and manage webhook endpoints",
@@ -341,6 +343,25 @@ func init() {
 	safesDownload.Usage = "Download a SAFE agreement as PDF"
 	safesGet.Usage = "Get a SAFE agreement by ID"
 
+	// spend requests
+	spendRequestsCreate.Usage = "Submit a new spend request"
+	setFlagUsage(&spendRequestsCreate, "amount", "Dollar amount (limit requests: new total limit for cardLimit-funded cards, or additional allocation for budgets-funded cards)")
+	spendRequestsUpdate.Usage = "Update a pending spend request"
+	spendRequestsUpdate.Description = "Only pending requests can be edited. For card requests, resend --amount to keep the requested spending limit; omitting --amount or sending null clears it. For limit requests, --amount is required."
+	setFlagUsage(&spendRequestsUpdate, "amount", "Dollar amount (card requests: omitting or null clears the stored limit; limit requests: required, new total for cardLimit-funded cards or additional allocation for budgets-funded cards)")
+	spendRequestsList.Usage = "List spend requests (supports pagination)"
+	spendRequestsCancel.Usage = "Cancel a pending spend request"
+	spendRequestsDeny.Usage = "Deny a pending spend request"
+	spendRequestsGet.Usage = "Get a spend request by ID"
+
+	// spend requests settings
+	spendRequestsSettingsGet.Usage = "View Spend Requests organization settings"
+	spendRequestsSettingsUpdate.Usage = "Turn Spend Requests on or off for your organization"
+	spendRequestsSettingsUpdate.Description = "Turning Spend Requests off cancels every pending Spend Request and emails every active admin. Requires --confirmation-version from 'mercury spend requests settings get'. Prompts for confirmation when disabling unless --yes is set."
+	setFlagUsage(&spendRequestsSettingsUpdate, "enabled", "Whether members can submit new Spend Requests (false cancels all pending requests)")
+	setFlagUsage(&spendRequestsSettingsUpdate, "confirmation-version", "Required when turning off; get from 'mercury spend requests settings get'")
+	spendRequestsSettingsUpdate.Action = handleSpendRequestsSettingsUpdateWithConfirm
+
 	// statements
 	statementsDownload.Usage = "Download an account statement as PDF"
 	statementsAccountsList.Usage = "List monthly statements for an account (supports pagination)"
@@ -353,6 +374,9 @@ func init() {
 
 	// transaction attachments
 	transactionsAttachmentsAttach.Usage = "Upload a file attachment to a transaction"
+	transactionsAttachmentsDetach.Usage = "Remove a receipt attachment from a transaction"
+	transactionsAttachmentsDetach.Description = "Only the attachment owner can remove it. Removing the last qualifying receipt rechecks the receipt requirement and can reopen a receipt task; reattaching requires a fresh upload. Prompts for confirmation unless --yes is set."
+	transactionsAttachmentsDetach.Action = handleTransactionsAttachmentsDetachWithConfirm
 
 	// treasury
 	treasuryList.Usage = "List treasury accounts (supports pagination)"
@@ -435,6 +459,124 @@ func onboardingApplyOverride(ctx context.Context, cmd *cli.Command) error {
 		Format:         format,
 		RawOutput:      cmd.Root().Bool("raw-output"),
 		Title:          "onboarding apply",
+		Transform:      transform,
+	})
+}
+
+func handleTransactionsAttachmentsDetachWithConfirm(ctx context.Context, cmd *cli.Command) error {
+	unusedArgs := cmd.Args().Slice()
+	if !cmd.IsSet("attachment-id") && len(unusedArgs) > 0 {
+		if err := cmd.Set("attachment-id", unusedArgs[0]); err != nil {
+			return err
+		}
+		unusedArgs = unusedArgs[1:]
+	}
+	if len(unusedArgs) > 0 {
+		return fmt.Errorf("Unexpected extra arguments: %v", unusedArgs)
+	}
+
+	options, err := flagOptions(
+		cmd,
+		apiquery.NestedQueryFormatBrackets,
+		apiquery.ArrayQueryFormatRepeat,
+		EmptyBody,
+		false,
+	)
+	if err != nil {
+		return err
+	}
+
+	transactionID := cmd.Value("transaction-id").(string)
+	attachmentID := cmd.Value("attachment-id").(string)
+	if strings.TrimSpace(transactionID) == "" {
+		return fmt.Errorf("missing required transaction-id parameter")
+	}
+	if strings.TrimSpace(attachmentID) == "" {
+		return fmt.Errorf("missing required attachment-id parameter")
+	}
+
+	details := []ConfirmDetail{
+		{Label: "Transaction", Value: transactionID},
+		{Label: "Attachment", Value: attachmentID},
+		{Label: "Warning", Value: "Removing the last qualifying receipt can reopen a receipt requirement task. Reattaching requires a fresh upload."},
+	}
+	if err := confirmAction(cmd, "Remove Transaction Receipt", details); err != nil {
+		return err
+	}
+
+	client := mercury.NewClient(getDefaultRequestOptions(cmd)...)
+	params := mercury.TransactionAttachmentDetachParams{
+		TransactionID: transactionID,
+	}
+
+	return client.Transactions.Attachments.Detach(
+		ctx,
+		attachmentID,
+		params,
+		options...,
+	)
+}
+
+func handleSpendRequestsSettingsUpdateWithConfirm(ctx context.Context, cmd *cli.Command) error {
+	unusedArgs := cmd.Args().Slice()
+	if len(unusedArgs) > 0 {
+		return fmt.Errorf("Unexpected extra arguments: %v", unusedArgs)
+	}
+
+	var body any
+	options, err := flagOptionsWithBody(
+		cmd,
+		apiquery.NestedQueryFormatBrackets,
+		apiquery.ArrayQueryFormatRepeat,
+		ApplicationJSON,
+		false,
+		&body,
+	)
+	if err != nil {
+		return err
+	}
+
+	bodyMap, _ := body.(map[string]any)
+	enabling, _ := bodyMap["enabled"].(bool)
+	if !enabling {
+		details := []ConfirmDetail{
+			{Label: "Setting", Value: "Spend Requests -> OFF"},
+			{Label: "Warning", Value: "Cancels all pending spend requests and emails every active admin."},
+		}
+		switch cv := bodyMap["confirmationVersion"].(type) {
+		case string:
+			if cv != "" {
+				details = append(details, ConfirmDetail{Label: "Confirmation Version", Value: cv})
+			}
+		case *string:
+			if cv != nil && *cv != "" {
+				details = append(details, ConfirmDetail{Label: "Confirmation Version", Value: *cv})
+			}
+		}
+		if err := confirmAction(cmd, "Turn Off Spend Requests", details); err != nil {
+			return err
+		}
+	}
+
+	client := mercury.NewClient(getDefaultRequestOptions(cmd)...)
+	params := mercury.SpendRequestSettingUpdateParams{}
+
+	var res []byte
+	options = append(options, option.WithResponseBodyInto(&res))
+	_, err = client.Spend.Requests.Settings.Update(ctx, params, options...)
+	if err != nil {
+		return err
+	}
+
+	obj := gjson.ParseBytes(res)
+	format := cmd.Root().String("format")
+	explicitFormat := cmd.Root().IsSet("format")
+	transform := cmd.Root().String("transform")
+	return ShowJSON(obj, ShowJSONOpts{
+		ExplicitFormat: explicitFormat,
+		Format:         format,
+		RawOutput:      cmd.Root().Bool("raw-output"),
+		Title:          "spend:requests:settings update",
 		Transform:      transform,
 	})
 }

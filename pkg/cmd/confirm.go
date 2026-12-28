@@ -16,6 +16,12 @@ import (
 // ErrCancelled is returned when the user cancels a confirmation prompt.
 var ErrCancelled = errors.New("operation cancelled")
 
+var (
+	confirmIsTTY           = func() bool { return term.IsTerminal(os.Stdin.Fd()) }
+	confirmIn    io.Reader = os.Stdin
+	confirmOut   io.Writer = os.Stderr
+)
+
 // ConfirmDetail represents a single row in the confirmation summary.
 type ConfirmDetail struct {
 	Label string
@@ -63,11 +69,11 @@ func confirmAction(cmd *cli.Command, action string, details []ConfirmDetail) err
 		return nil
 	}
 
-	if !term.IsTerminal(os.Stdin.Fd()) {
+	if !confirmIsTTY() {
 		return fmt.Errorf("refusing to execute without confirmation in non-interactive mode\nUse --yes to skip confirmation prompts")
 	}
 
-	return confirmActionIO(os.Stdin, os.Stderr, action, details)
+	return confirmActionIO(confirmIn, confirmOut, action, details)
 }
 
 // confirmActionIO is the testable core of the confirmation prompt.
